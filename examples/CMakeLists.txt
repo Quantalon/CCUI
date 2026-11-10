@@ -3,7 +3,7 @@
 # counterpart so the two can be compared side by side.
 
 function(ccui_example name)
-    add_executable(ccui_${name} ${name}.cpp)
+    add_executable(ccui_${name} ${name}.cpp ${ARGN})
     target_link_libraries(ccui_${name} PRIVATE ccui::ccui)
     set_target_properties(ccui_${name} PROPERTIES OUTPUT_NAME ${name})
     if(COMMAND cui_app_target)
@@ -39,3 +39,6 @@ ccui_example(music)
 ccui_example(finance)
 ccui_example(dashboard)
 ccui_example(assistant)
+# The gallery mirrors CUI/examples/gallery.c, gallery_ui.c and gallery_more.c:
+# one executable built from three translation units.
+ccui_example(gallery gallery_ui.cpp gallery_more.cpp)

@@ -4,6 +4,32 @@ All notable changes to CCUI are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 semantic versioning.
 
+## [Unreleased]
+
+### Added
+
+- `<ccui/components.hpp>`: wrappers for the larger component families the
+  gallery exercises, namely charts and visualization, data grid and filter bar,
+  code and JSON, conversation and media, planning, motion and desktop pieces,
+  audio, files and the terminal, capture, disclosure and the developer tools,
+  with option-struct aliases and scoped guards for the begin/end pairs whose end
+  function returns a value.
+- `ccui::delta_time`, `ccui::last_id`, `ccui::last_rect`, `ccui::color_of`,
+  the leaf overload of `ccui::tree`, and `popover_open`, `popover_close`,
+  `popover_toggle`, `popover_is_open`.
+- The component gallery port: `examples/gallery.cpp` with `gallery_ui.cpp` and
+  `gallery_more.cpp`, mirroring `CUI/examples/gallery.c`, `gallery_ui.c` and
+  `gallery_more.c` page for page (26 pages).
+- `tests/gallery_smoke.cpp`, registered with CTest: builds all 26 pages
+  headlessly in the wide and the narrow layout.
+
+### Changed
+
+- `examples/CMakeLists.txt` accepts extra sources, so an example can mirror a
+  multi-file C original.
+- `readme.md`, `docs/ccui.md` and `vibe/ccui-plan.md` document the new header
+  and the gallery; the plan's gallery follow-up is checked off.
+
 ## [0.1.0] - 2026-11-10
 
 ### Added

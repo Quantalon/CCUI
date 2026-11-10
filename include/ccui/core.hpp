@@ -203,6 +203,18 @@ private:
 
 inline cui_vec2 viewport_size(ContextRef ui) noexcept { return cui_viewport_size(ui.get()); }
 inline double time(ContextRef ui) noexcept { return cui_time(ui.get()); }
+/* Seconds since the previous frame. */
+inline float delta_time(ContextRef ui) noexcept { return cui_delta_time(ui.get()); }
+
+/* The id and rectangle of the most recent component, for tooltips, popovers and
+ * anything that has to be placed relative to what was just built. */
+inline cui_id last_id(ContextRef ui) noexcept { return cui_last_id(ui.get()); }
+inline cui_rect last_rect(ContextRef ui) noexcept { return cui_last_rect(ui.get()); }
+
+/* Resolves a theme token to the colour it stands for. */
+inline cui_color color_of(ContextRef ui, cui_color value) noexcept {
+    return cui_color_of(ui.get(), value);
+}
 
 inline bool key_pressed(ContextRef ui, cui_key key) noexcept {
     return cui_key_pressed(ui.get(), key);

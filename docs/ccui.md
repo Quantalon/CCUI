@@ -6,7 +6,8 @@ and adds the pieces a C++ program expects: RAII, scope guards,
 not wrapped stay available through the C API.
 
 - Namespace: `ccui`
-- Headers: `<ccui/ccui.hpp>`, `<ccui/app.hpp>`, `<ccui/render.hpp>`
+- Headers: `<ccui/ccui.hpp>` (core and widgets), `<ccui/components.hpp>` (the larger
+  component families), `<ccui/app.hpp>`, `<ccui/render.hpp>`
 - CMake target: `ccui::ccui`
 - Language: C++17 or newer
 - Library: still `cui`; CCUI adds no binary
@@ -127,12 +128,16 @@ keeps the layout, state and behavior of its C counterpart in `CUI/examples/`:
 `settings` (forms, theme and accent), `notes` (split view, context menus, native
 file dialog), `mail` (three panes, painted rows, shortcuts), `tracker` (painted
 glyphs, sheets, timeline), `music` (painted cover art, transport bar),
-`finance` (painted card, charts), `dashboard` (sidebar, KPIs, charts, table) and
-`assistant` (chat, reasoning, tool calls, sources).
+`finance` (painted card, charts), `dashboard` (sidebar, KPIs, charts, table),
+`assistant` (chat, reasoning, tool calls, sources) and `gallery` (26 pages that
+cover most of CUI: actions, inputs, pickers, capture, disclosure, data grid,
+code, media, planning, charts, motion, AI, audio, files and developer tools).
 
-They are built with `CCUI_BUILD_EXAMPLES=ON` (the default for a top-level
-build). The component gallery is not ported yet; it is on the plan's follow-up
-list.
+The gallery keeps the three-file layout of its C original: `gallery.cpp` (the
+window), `gallery_ui.cpp` (the core component pages, sidebar and overlays) and
+`gallery_more.cpp` (the extended pages). It is built with `CCUI_BUILD_EXAMPLES=ON`
+(the default for a top-level build); `tests/gallery_smoke.cpp` builds every page
+headlessly in CTest.
 
 ## What CCUI owns
 
@@ -277,6 +282,8 @@ the seconds since the context was created.
 
 ## Wrapped components
 
+`<ccui/ccui.hpp>` wraps the components most screens are built from.
+
 Layout and identity:
 
 `box`, `row`, `column`, `card`, `scroll`, `split`, `split_next`, `spacer`,
@@ -284,9 +291,10 @@ Layout and identity:
 
 Frame queries and settings:
 
-`viewport_size`, `time`, `key_pressed`, `key_down`, `shortcut`, `key_mods`,
-`wants_keyboard`, `wants_mouse`, `request_redraw`, `is_disabled`, `theme_mode`,
-`set_theme`, `accent`, `set_accent`, `theme`, `set_reduced_motion`.
+`viewport_size`, `time`, `delta_time`, `key_pressed`, `key_down`, `shortcut`,
+`key_mods`, `wants_keyboard`, `wants_mouse`, `request_redraw`, `is_disabled`,
+`last_id`, `last_rect`, `color_of`, `theme_mode`, `set_theme`, `accent`,
+`set_accent`, `theme`, `set_reduced_motion`.
 
 Text and actions:
 
@@ -306,7 +314,8 @@ Navigation and commands:
 
 Overlays and feedback:
 
-`dialog`, `sheet`, `menu`, `context_menu`, `popover`, `accordion`, `tree`,
+`dialog`, `sheet`, `menu`, `context_menu`, `popover`, `popover_open`,
+`popover_close`, `popover_toggle`, `popover_is_open`, `accordion`, `tree`,
 `menu_item`, `menu_separator`, `menu_label`, `tooltip`, `dialog_footer`,
 `user_menu`, `toast`, `toast_action_clicked`, `toast_dismiss`, `alert`,
 `progress`, `progress_ring`, `spinner`, `skeleton`, `badge`, `avatar`,
@@ -324,17 +333,104 @@ AI and conversation (CUI's AI components, declared in `<cui/cui.h>`):
 `model_picker`, `prompt_suggestions`, `response_actions`, `reasoning`,
 `tool_call`, `typewriter`.
 
-Not wrapped: charts (`cui_line_chart_ex`, `cui_bar_chart_ex`,
-`cui_donut_chart_ex`, the newer chart families), the canvas and the draw calls
-(`cui_canvas`, `cui_draw_*`), data grids, code editors, node editors, terminals,
-calendars and the other large components. They stay available through the C API:
+`<ccui/components.hpp>` wraps the rest of the gallery's component set. It
+includes `<ccui/widgets.hpp>`, so one include is enough when an app uses both.
+
+- Layout extras: `scroll_to`, `canvas`, `virtual_list`, `reorder`,
+  `reorder_item`, `tree_cell`.
+- Actions and small components: `metric`, `meter`, `gauge`, `button_group`,
+  `hold_button`, `split_button`, `toggle_group`, `confirm_button`,
+  `status_button`, `reactions`, `theme_switcher`, `theme_toggle`, `speed_dial`,
+  `swipe_item`.
+- Selection extras: `radio_cards`, `tag_input`, `otp_input`,
+  `password_strength`.
+- Smart inputs and pickers: `inline_edit`, `scrub`, `money_input`,
+  `shortcut_recorder`, `emoji_picker`, `multi_select`, `date_range_picker`,
+  `range_calendar`, `time_picker`, `wheel_picker`, `time_dial`, `ruler_slider`,
+  `histogram_slider`.
+- Capture: `dropzone`, `dropped_file`, `avatar_upload`, `signature_pad`.
+- Disclosure: `banner`, `hover_card`, `confirm_popover`, `expandable_text`,
+  `expandable_card`, `countdown`, `checklist`, `toc`, `toc_anchor`.
+- Data: `filter_bar`, `data_grid`, `data_grid_row`, `data_grid_cell`,
+  `data_grid_cell_text`, `data_grid_cell_edit`, `data_grid_edit`, `code_block`,
+  `json_view`.
+- Conversation and media: `comment`, `presence`, `counter`, `ticker`,
+  `carousel`, `carousel_slide`, `image_viewer`, `cropper`, `image_compare`,
+  `card_stack`, `card_stack_item`.
+- Planning: `kanban`, `kanban_column`, `kanban_card`, `week_calendar`,
+  `month_calendar`, `gantt`.
+- Charts: `line_chart`, `bar_chart`, `donut_chart`, `sparkline`, `heatmap`,
+  `calendar_heatmap`, `treemap`, `radar_chart`, `funnel`, `sankey`, `waffle`,
+  `split_bar`, `bar_list`, `activity_rings`, `scatter_chart`, `radial_gauge`,
+  `candlestick`.
+- Motion and desktop: `shimmer_text`, `text_reveal`, `word_rotate`,
+  `gradient_text`, `loader`, `spotlight`, `dock`, `dock_item`,
+  `dock_separator`, `control_tile`, `now_playing`, `waveform`, `tab_bar`.
+- AI and audio: `voice_orb`, `knob`, `fader`, `level_meter`, `tour`.
+- Files: `file_browser`, `file_picker`, `fs_list`, `terminal`,
+  `terminal_init`, `terminal_write`, `terminal_printf`, `terminal_clear`.
+- Developer tools: `kv_editor`, `problems`, `pipeline`, `query_builder`,
+  `query_text`, `schedule_picker`, `keymap`, `commit_graph`, `graph_view`,
+  `waterfall`, `trace_view`, `trace_sort`, `regex_tester`, `test_explorer`,
+  `stack_trace`, `request_bar`, `response_status`, `uptime`,
+  `time_histogram`, `coverage`, `blame`, `feature_flags`, `api_explorer`.
+- Small helpers: `accent_name`, `date_today`, `date_from_days`,
+  `date_to_days`, `url_params`, `url_set_params`.
+
+A block whose end function returns a value has a guard: `end()` returns the C
+result, and the destructor closes a guard the caller did not end. The grid below
+is the whole pattern:
 
 ```cpp
-static const float values[] = { 4.0f, 6.0f, 5.0f };
-static const char* labels[] = { "A", "B", "C" };
-cui_chart_opts opts{};
-opts.height = 180.0f;
-cui_donut_chart_ex(ui.get(), "share", values, labels, 3, &opts);
+#include <ccui/components.hpp>
+
+const ccui::GridColumn columns[2] = {
+    {"Name", CUI_FILL, CUI_TEXT_LEFT, true},
+    {"Email", CUI_PX(200), CUI_TEXT_LEFT, false},
+};
+
+int first = 0, last = 0;
+ccui::GridOptions grid{};
+grid.height = CUI_PX(420);
+if (auto rows = ccui::data_grid(ui, "people", columns, 2, 2000, first, last, &grid)) {
+    for (int r = first; r < last; ++r) {
+        ccui::data_grid_row(ui, r);
+        ccui::data_grid_cell_text(ui, "a cell");
+    }
+}                                 // cui_data_grid_end runs here
+
+auto reorder = ccui::reorder(ui, "tasks", order, 5);
+for (int i = 0; i < 5; ++i) {
+    auto item = ccui::reorder_item(ui, i);
+    /* row content */
+}
+if (reorder.end()) save_order();  // true when the user moved a row
+```
+
+`data_grid`, `reorder`, `swipe_item`, `card_stack` and `kanban` have such a
+guard. A conditional `Scope`, such as `dialog`, `menu`, `tree` or `table`, goes
+in the `if` initializer so that it closes at the end of the statement, exactly
+like CUI's `CUI__SCOPE_IF`:
+
+```cpp
+if (auto menu = ccui::menu(ui, "Options", options)) {
+    ccui::menu_item(ui, "Rename");
+}                                 // cui_menu_end runs here
+```
+
+Declaring the scope before the `if` would keep it open to the end of the
+enclosing block and nest the components that follow.
+
+Not wrapped: the draw calls (`cui_draw_*`; `ccui::canvas` takes the paint
+callback), the code editor, diff and markdown views, the node editor, the
+dockspace and inspector, doc tabs, toolbar and status bar, the log and hex
+views, the flame graph, the curve, gradient and timeline editors and the tree
+table. They stay available through the C API:
+
+```cpp
+cui_code_editor_opts opts{};
+opts.height = 320.0f;
+cui_code_editor_ex(ui.get(), "source", buffer, sizeof buffer, &opts);
 ```
 
 `Context::get()` is the escape hatch. Wrapping every one of CUI's 190 components

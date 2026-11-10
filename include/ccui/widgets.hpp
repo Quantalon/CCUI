@@ -342,6 +342,14 @@ inline Scope popover(ContextRef ui, zstring id, const PopoverOptions& opts = {})
                     ui.get(), &cui_popover_end);
 }
 
+/* Opens, closes or flips a popover from code, for a button elsewhere. */
+inline void popover_open(ContextRef ui, zstring id) { cui_popover_open(ui.get(), id.c_str()); }
+inline void popover_close(ContextRef ui, zstring id) { cui_popover_close(ui.get(), id.c_str()); }
+inline void popover_toggle(ContextRef ui, zstring id) { cui_popover_toggle(ui.get(), id.c_str()); }
+inline bool popover_is_open(ContextRef ui, zstring id) {
+    return cui_popover_is_open(ui.get(), id.c_str());
+}
+
 inline Scope accordion(ContextRef ui, zstring title, bool& open) {
     return scope_if(cui_accordion_begin(ui.get(), title.c_str(), &open),
                     ui.get(), &cui_accordion_end);
@@ -349,6 +357,13 @@ inline Scope accordion(ContextRef ui, zstring title, bool& open) {
 
 inline Scope tree(ContextRef ui, zstring label_text, bool& open, const TreeOptions& opts = {}) {
     return scope_if(cui_tree_begin(ui.get(), label_text.c_str(), &open, &opts),
+                    ui.get(), &cui_tree_end);
+}
+
+/* A leaf or a node whose open state the app does not keep: pass the options
+ * with leaf = true and no bool. */
+inline Scope tree(ContextRef ui, zstring label_text, const TreeOptions& opts) {
+    return scope_if(cui_tree_begin(ui.get(), label_text.c_str(), nullptr, &opts),
                     ui.get(), &cui_tree_end);
 }
 

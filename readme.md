@@ -11,8 +11,9 @@ source of truth and the escape hatch: components that are not wrapped are one `u
 away.
 
 - Namespace: `ccui`
-- Headers: `<ccui/ccui.hpp>` (core and widgets), `<ccui/app.hpp>` (window and loop),
-  `<ccui/render.hpp>` (renderers, textures, draw data)
+- Headers: `<ccui/ccui.hpp>` (core and widgets), `<ccui/components.hpp>` (charts, data
+  grid, planning, media, developer tools and the other larger components),
+  `<ccui/app.hpp>` (window and loop), `<ccui/render.hpp>` (renderers, textures, draw data)
 - CMake target: `ccui::ccui`, links `cui::cui`, requires C++17
 - Design plan: [vibe/ccui-plan.md](vibe/ccui-plan.md)
 - Guide: [docs/ccui.md](docs/ccui.md)
@@ -112,11 +113,12 @@ layout and behavior of their C counterparts so the two can be compared side by s
 | `finance` | painted card, charts, progress rings, command palette |
 | `dashboard` | sidebar, KPI strip, charts, table, pagination |
 | `assistant` | chat, reasoning, tool calls, plan, sources, composer |
+| `gallery` | 26 pages covering most of CUI: every chart, the data grid, planning, media, audio, files and the developer tools |
 
-The C originals are in `CUI/examples/`. The component gallery (`gallery`) is not ported
-yet; it exercises most of CUI's components and is tracked in the plan.
-
-Each example is a CMake target named `ccui_<example>`; the executables are written as
+The C originals are in `CUI/examples/`. The gallery keeps the three-file layout of
+its C counterpart (`gallery.cpp`, `gallery_ui.cpp`, `gallery_more.cpp`); the other
+examples are one file each. Each example is a CMake target named
+`ccui_<example>`; the executables are written as
 `<example>.exe` under `build/examples/<config>/` with the Visual Studio generator (or
 `build/examples/` with Ninja or Makefiles).
 
@@ -136,7 +138,9 @@ CUI/              the CUI submodule
 `tests/ccui_test.cpp` builds one scene through the raw C API and the same scene through
 CCUI, renders both with single-threaded software renderers and compares the RGBA buffers
 byte for byte. It also covers scopes, conditional dialogs, `zstring`, `state<T>`,
-textures and the `ccui::run` compile paths. Run it with `ctest` or directly:
+textures and the `ccui::run` compile paths. `tests/gallery_smoke.cpp` builds all 26
+gallery pages headlessly and checks that each one produces draw commands, in the wide
+and the narrow layout. Run both with `ctest` or directly:
 
 ```sh
 ./build/tests/ccui_test        # VS generator: ./build/tests/Debug/ccui_test.exe
