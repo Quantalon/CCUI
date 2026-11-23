@@ -2,11 +2,11 @@
  * CCUI components: the rest of CUI's component set, wrapped.
  *
  * <ccui/ccui.hpp> (core + widgets) covers the components most apps use.
- * This header wraps the larger and more specialised families: charts, data
- * grids, planning boards, media, audio, files, developer tools and the small
- * components that go with them. Like the rest of CCUI it is a thin facade:
- * every wrapper is one forward to the C API, and anything not wrapped here is
- * still available as cui_*_ex(ui.get(), ...).
+ * This header wraps the larger and more specialised families: charts,
+ * instruments, data grids, planning boards, media, audio, files, developer
+ * tools and the small components that go with them. Like the rest of CCUI it
+ * is a thin facade: every wrapper is one forward to the C API, and anything
+ * not wrapped here is still available as cui_*_ex(ui.get(), ...).
  *
  *   #include <ccui/components.hpp>
  *
@@ -52,8 +52,11 @@ using CropperOptions = cui_cropper_opts;
 using DateRangeOptions = cui_date_range_opts;
 using DockItemOptions = cui_dock_item_opts;
 using DockOptions = cui_dock_opts;
+using DotChartOptions = cui_dot_chart_opts;
+using DotDisplayOptions = cui_dot_display_opts;
 using DropzoneOptions = cui_dropzone_opts;
 using EmojiPickerOptions = cui_emoji_picker_opts;
+using EventTrackOptions = cui_event_track_opts;
 using ExpandableCardOptions = cui_expandable_card_opts;
 using ExpandableTextOptions = cui_expandable_text_opts;
 using FaderOptions = cui_fader_opts;
@@ -86,6 +89,7 @@ using NowPlayingOptions = cui_now_playing_opts;
 using RadarOptions = cui_radar_opts;
 using RadialGaugeOptions = cui_radial_gauge_opts;
 using RadioCardsOptions = cui_radio_cards_opts;
+using ReadoutOptions = cui_readout_opts;
 using RegexTesterOptions = cui_regex_tester_opts;
 using RequestBarOptions = cui_request_bar_opts;
 using RingsOptions = cui_rings_opts;
@@ -127,6 +131,7 @@ using BlameResult = cui_blame_result;
 using CalEvent = cui_cal_event;
 using Candle = cui_candle;
 using CanvasResult = cui_canvas_result;
+using ChartAnnotation = cui_chart_annotation;
 using CheckStep = cui_check_step;
 using Choice = cui_choice;
 using Commit = cui_commit;
@@ -135,6 +140,9 @@ using CoverageFile = cui_coverage_file;
 using CoverageResult = cui_coverage_result;
 using DateRange = cui_date_range;
 using Diagnostic = cui_diagnostic;
+using DotChartResult = cui_dot_chart_result;
+using DotSeries = cui_dot_series;
+using EventTrackResult = cui_event_track_result;
 using FeatureFlag = cui_feature_flag;
 using FeatureFlagsResult = cui_feature_flags_result;
 using FileBrowserResult = cui_file_browser_result;
@@ -925,6 +933,42 @@ inline void radial_gauge(ContextRef ui, zstring id, float value, float min, floa
 inline int candlestick(ContextRef ui, zstring id, const Candle* candles, int count,
                        const CandlestickOptions* opts = nullptr) {
     return cui_candlestick_ex(ui.get(), id.c_str(), candles, count, opts);
+}
+
+/* ------------------------------------------------------------------------- */
+/* Instruments                                                               */
+/* ------------------------------------------------------------------------- */
+
+/* A dot-matrix chart: values drawn as a grid of dots, lit up to each column's
+ * value and dim above it. Returns the sample under the pointer or the keyboard
+ * cursor and whether the plot was clicked, so an app can add something at
+ * result.x. Line and bar charts take the same ChartAnnotation array in
+ * ChartOptions; the dot chart takes it in DotChartOptions. */
+inline DotChartResult dot_chart(ContextRef ui, zstring id, const DotSeries* series, int series_count,
+                                int count, const DotChartOptions* opts = nullptr) {
+    return cui_dot_chart_ex(ui.get(), id.c_str(), series, series_count, count, opts);
+}
+
+/* Moments on a time axis as dots: the user drags one, adds one with a click and
+ * removes one with a double-click. times and count are yours; the track edits
+ * them in place, keeps them sorted and never grows past capacity. */
+inline EventTrackResult event_track(ContextRef ui, zstring id, double* times, int& count,
+                                    int capacity, double min, double max,
+                                    const EventTrackOptions* opts = nullptr) {
+    return cui_event_track_ex(ui.get(), id.c_str(), times, &count, capacity, min, max, opts);
+}
+
+/* One figure as an instrument shows it: a label, the value in the monospaced
+ * font with its unit, and a muted line of context. */
+inline void readout(ContextRef ui, zstring label_text, zstring value,
+                    const ReadoutOptions* opts = nullptr) {
+    cui_readout_ex(ui.get(), label_text.c_str(), value.c_str(), opts);
+}
+
+/* Text in a 5 by 7 dot font. It shrinks to fit a narrow box, or scrolls with
+ * marquee set. */
+inline void dot_display(ContextRef ui, zstring text, const DotDisplayOptions* opts = nullptr) {
+    cui_dot_display_ex(ui.get(), text.c_str(), opts);
 }
 
 /* ------------------------------------------------------------------------- */

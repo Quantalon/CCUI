@@ -3590,6 +3590,132 @@ void page_devtools2(ccui::ContextRef ui) {
     devtools2_histogram(ui);
 }
 
+/* ---- instruments --------------------------------------------------------- */
+
+/* one dose of caffeine `t` hours after it, in mg: absorbed in about 45 minutes,
+ * then a half-life of five hours */
+float instrument_dose(double t) {
+    if (t <= 0) return 0.0f;
+    const double ke = std::log(2.0) / 5.0;
+    const double ka = std::log(2.0) / 0.25;
+    return static_cast<float>(95 * ka / (ka - ke) * (std::exp(-ke * t) - std::exp(-ka * t)));
+}
+
+void page_instruments(ccui::ContextRef ui) {
+    static double cups[8] = {8, 10.75, 12.25};
+    static int count = 3;
+    static int selected = 2;
+    static float curve[8][97];
+
+    double peak = 0, peak_at = 6, bed = 0;
+    for (int k = 0; k < 97; ++k) {
+        const double at = 6 + 24.0 * k / 96;
+        double total = 0;
+        for (int c = 0; c < count; ++c) {
+            curve[c][k] = instrument_dose(at - cups[c]);
+            total += curve[c][k];
+        }
+        if (total > peak) {
+            peak = total;
+            peak_at = at;
+        }
+    }
+    for (int c = 0; c < count; ++c) bed += instrument_dose(23 - cups[c]);
+
+    char peak_text[32], peak_mg[16], peak_time[16], bed_text[32], big[16], cups_text[8];
+    std::snprintf(peak_text, sizeof peak_text, "PEAK %.0f MG", peak);
+    std::snprintf(peak_mg, sizeof peak_mg, "%.0f", peak);
+    std::snprintf(peak_time, sizeof peak_time, "%02d:%02d", static_cast<int>(peak_at),
+                  static_cast<int>(std::lround((peak_at - static_cast<int>(peak_at)) * 60)) % 60);
+    std::snprintf(bed_text, sizeof bed_text, "%.0f MG STILL IN YOU", bed);
+    std::snprintf(big, sizeof big, "%.0f", bed);
+    if (count >= 5)
+        std::snprintf(cups_text, sizeof cups_text, "5+");
+    else
+        std::snprintf(cups_text, sizeof cups_text, "%d", count);
+
+    section(ui, "Readouts",
+            "A label, a value with its unit, and a line of context, in the monospaced font.");
+    cui_box readout_row{};
+    readout_row.gap = 40;
+    readout_row.wrap = true;
+    readout_row.align = CUI_ALIGN_END;
+    {
+        auto row_scope = ccui::row(ui, readout_row);
+
+        ccui::ReadoutOptions bed_readout{};
+        bed_readout.unit = "MG";
+        bed_readout.size = CUI_SIZE_LG;
+        bed_readout.accent = bed > 50;
+        bed_readout.detail = bed > 50 ? "OVER THE 50 MG LINE" : "UNDER THE 50 MG LINE";
+        ccui::readout(ui, "AT BED", big, &bed_readout);
+
+        ccui::ReadoutOptions peak_readout{};
+        peak_readout.unit = "MG";
+        peak_readout.detail = peak_time;
+        ccui::readout(ui, "PEAK", peak_mg, &peak_readout);
+
+        ccui::ReadoutOptions cups_readout{};
+        cups_readout.size = CUI_SIZE_SM;
+        cups_readout.detail = "95 MG EACH";
+        ccui::readout(ui, "CUPS", cups_text, &cups_readout);
+    }
+
+    section(ui, "Dot-matrix chart and event track",
+            "Drag a cup along the axis, click the chart to add one, double-click a cup to remove it.");
+    ccui::DotSeries series[8];
+    for (int c = 0; c < count; ++c)
+        series[c] = ccui::DotSeries{curve[c], nullptr, c == selected};
+    ccui::ChartAnnotation notes[3] = {
+        {CUI_ANNOTATION_Y, 0, 50, "50", nullptr, false},
+        {CUI_ANNOTATION_X, 23, 0, "BED 23:00", bed_text, false},
+        {CUI_ANNOTATION_X, peak_at, 0, peak_text, peak_time, false},
+    };
+    cui_box plot{};
+    plot.width = CUI_FILL;
+    plot.gap = 0;
+    {
+        auto plot_scope = ccui::column(ui, plot);
+
+        ccui::DotChartOptions chart{};
+        chart.height = 240;
+        chart.x_min = 6;
+        chart.x_max = 30;
+        chart.x_units = CUI_AXIS_HOURS;
+        chart.min = 0;
+        chart.max = 260;
+        chart.unit = "MG";
+        chart.no_axis = true;
+        chart.annotations = notes;
+        chart.annotation_count = count ? 3 : 1;
+        const ccui::DotChartResult r = ccui::dot_chart(ui, "caffeine", series, count, 97, &chart);
+        if (r.clicked && count < 8) {
+            const double at_time = std::floor(r.x * 4 + 0.5) / 4;
+            int at = count++;
+            while (at > 0 && cups[at - 1] > at_time) {
+                cups[at] = cups[at - 1];
+                --at;
+            }
+            cups[at] = at_time;
+            selected = at;
+        }
+
+        ccui::EventTrackOptions track{};
+        track.step = 0.25;
+        track.units = CUI_AXIS_HOURS;
+        track.label_step = 6;
+        track.selected = &selected;
+        ccui::event_track(ui, "cups", cups, count, 8, 6, 30, &track);
+    }
+
+    section(ui, "Dot-matrix display", "Text in a 5 by 7 dot font; a long line can scroll.");
+    ccui::DotDisplayOptions display{};
+    display.pitch = 3;
+    display.accent = bed > 50;
+    ccui::dot_display(ui, bed > 50 ? "OVER THE LINE AT BEDTIME" : "UNDER THE LINE AT BEDTIME",
+                      &display);
+}
+
 /* ---- registry ------------------------------------------------------------ */
 
 struct MorePage {
@@ -3616,6 +3742,7 @@ const MorePage kMorePages[] = {
     {"Files", CUI_ICON_FOLDER, page_files},
     {"Developer tools", CUI_ICON_SQUARE_TERMINAL, page_devtools},
     {"More developer tools", CUI_ICON_BUG, page_devtools2},
+    {"Instruments", CUI_ICON_CHART_LINE, page_instruments},
 };
 
 } // namespace

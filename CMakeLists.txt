@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.14)
 
 project(ccui
-    VERSION 0.1.0
+    VERSION 1.4.0
     DESCRIPTION "C++17 header-only wrapper for CUI"
     LANGUAGES CXX)
 
@@ -17,15 +17,16 @@ option(CCUI_USE_SYSTEM_CUI "Use an installed CUI package instead of the CUI/ sub
 
 # --- CUI: the C library CCUI wraps -----------------------------------------
 # The CUI checkout lives in CUI/ (a git submodule). An installed package wins
-# only when asked for, or when the submodule is missing.
+# only when asked for, or when the submodule is missing. CCUI 1.4 needs CUI 1.4
+# or newer; include/ccui/core.hpp errors out on an older header.
 if(NOT TARGET cui::cui)
     if(CCUI_USE_SYSTEM_CUI)
-        find_package(cui CONFIG REQUIRED)
+        find_package(cui 1.4 CONFIG REQUIRED)
     elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/CUI/CMakeLists.txt")
         add_subdirectory(CUI)
     else()
         message(STATUS "CCUI: CUI/ is missing, falling back to find_package(cui CONFIG)")
-        find_package(cui CONFIG REQUIRED)
+        find_package(cui 1.4 CONFIG REQUIRED)
     endif()
 endif()
 
@@ -63,7 +64,7 @@ install(EXPORT ccuiTargets NAMESPACE ccui:: DESTINATION ${CMAKE_INSTALL_LIBDIR}/
 
 include(CMakePackageConfigHelpers)
 file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/ccuiConfig.cmake
-    "include(CMakeFindDependencyMacro)\nfind_dependency(cui CONFIG)\ninclude(\"\${CMAKE_CURRENT_LIST_DIR}/ccuiTargets.cmake\")\n")
+    "include(CMakeFindDependencyMacro)\nfind_dependency(cui 1.4 CONFIG)\ninclude(\"\${CMAKE_CURRENT_LIST_DIR}/ccuiTargets.cmake\")\n")
 write_basic_package_version_file(${CMAKE_CURRENT_BINARY_DIR}/ccuiConfigVersion.cmake COMPATIBILITY SameMajorVersion)
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/ccuiConfig.cmake ${CMAKE_CURRENT_BINARY_DIR}/ccuiConfigVersion.cmake
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/ccui)
@@ -76,7 +77,7 @@ includedir=\${prefix}/${CMAKE_INSTALL_INCLUDEDIR}
 Name: ccui
 Description: ${PROJECT_DESCRIPTION}
 Version: ${PROJECT_VERSION}
-Requires: cui
+Requires: cui >= 1.4
 Cflags: -I\${includedir}
 ")
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/ccui.pc DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)

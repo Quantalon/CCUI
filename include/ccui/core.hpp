@@ -38,10 +38,18 @@
 #  define CCUI_HAS_EXCEPTIONS 0
 #endif
 
-#define CCUI_VERSION_MAJOR 0
-#define CCUI_VERSION_MINOR 1
+#define CCUI_VERSION_MAJOR 1
+#define CCUI_VERSION_MINOR 4
 #define CCUI_VERSION_PATCH 0
-#define CCUI_VERSION_STRING "0.1.0"
+#define CCUI_VERSION_STRING "1.4.0"
+
+/* CCUI carries CUI's version: 1.4 wraps the 1.4 API, so the instruments, the
+ * chart annotations and cui_app_desc.app_id are all present. An older CUI
+ * would fail later, on a missing declaration; fail here instead. */
+#if !defined(CUI_VERSION_MAJOR) || CUI_VERSION_MAJOR < 1 || \
+    (CUI_VERSION_MAJOR == 1 && CUI_VERSION_MINOR < 4)
+#  error "CCUI 1.4 requires CUI 1.4 or newer"
+#endif
 
 namespace ccui {
 

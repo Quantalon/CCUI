@@ -10,6 +10,7 @@ not wrapped stay available through the C API.
   component families), `<ccui/app.hpp>`, `<ccui/render.hpp>`
 - CMake target: `ccui::ccui`
 - Language: C++17 or newer
+- Version: 1.4.0; CCUI carries CUI's version and needs CUI 1.4 or newer
 - Library: still `cui`; CCUI adds no binary
 
 The full design and delivery plan is in [`ccui-plan.md`](../vibe/ccui-plan.md).
@@ -36,7 +37,7 @@ cmake --install build --prefix /your/prefix
 ```
 
 ```cmake
-find_package(cui CONFIG REQUIRED)
+find_package(cui 1.4 CONFIG REQUIRED)
 find_package(ccui CONFIG REQUIRED)
 target_link_libraries(my_app PRIVATE ccui::ccui)
 ```
@@ -90,6 +91,13 @@ window if the callback throws. The callback can also take
 `(ccui::App& app, ccui::ContextRef ui)` when it needs the window, for example
 `app.quit()`.
 
+`cui_app_desc` reaches CUI unchanged, so the fields CUI adds are available as soon as
+they ship. Since CUI 1.4 that includes `app_id`: on Linux, name your `.desktop` file
+after it (for example `org.example.Notes.desktop`) and the desktop shows that name and
+icon for the window. CUI also lets `cui_app_quit`, `cui_app_set_title` and the other
+`cui_app_*` functions take `NULL` for the running app, which is how a `cui_app_run`
+callback reaches its window when it is not going through `ccui::run`.
+
 Because it drives the loop itself, `ccui::run` does not install CUI's live-resize
 callback: while the user drags a window edge (the modal resize loop on Windows
 and macOS) the last frame is re-presented, and the UI is rebuilt at the new size
@@ -129,9 +137,11 @@ keeps the layout, state and behavior of its C counterpart in `CUI/examples/`:
 file dialog), `mail` (three panes, painted rows, shortcuts), `tracker` (painted
 glyphs, sheets, timeline), `music` (painted cover art, transport bar),
 `finance` (painted card, charts), `dashboard` (sidebar, KPIs, charts, table),
-`assistant` (chat, reasoning, tool calls, sources) and `gallery` (26 pages that
-cover most of CUI: actions, inputs, pickers, capture, disclosure, data grid,
-code, media, planning, charts, motion, AI, audio, files and developer tools).
+`assistant` (chat, reasoning, tool calls, sources), `caffeine` (dot-matrix chart
+with annotations, event track, readouts and a dot-matrix display) and `gallery`
+(27 pages that cover most of CUI: actions, inputs, pickers, capture, disclosure,
+data grid, code, media, planning, charts, instruments, motion, AI, audio, files
+and developer tools).
 
 The gallery keeps the three-file layout of its C original: `gallery.cpp` (the
 window), `gallery_ui.cpp` (the core component pages, sidebar and overlays) and
@@ -363,6 +373,12 @@ includes `<ccui/widgets.hpp>`, so one include is enough when an app uses both.
   `calendar_heatmap`, `treemap`, `radar_chart`, `funnel`, `sankey`, `waffle`,
   `split_bar`, `bar_list`, `activity_rings`, `scatter_chart`, `radial_gauge`,
   `candlestick`.
+- Instruments: `dot_chart`, `event_track`, `readout`, `dot_display`, with the
+  `ChartAnnotation`, `DotSeries`, `DotChartOptions`, `DotChartResult`,
+  `EventTrackOptions`, `EventTrackResult`, `ReadoutOptions` and
+  `DotDisplayOptions` aliases. Line and bar charts take the same
+  `ChartAnnotation` array in `ChartOptions`, and `CUI_AXIS_HOURS` labels an axis
+  as times of day.
 - Motion and desktop: `shimmer_text`, `text_reveal`, `word_rotate`,
   `gradient_text`, `loader`, `spotlight`, `dock`, `dock_item`,
   `dock_separator`, `control_tile`, `now_playing`, `waveform`, `tab_bar`.
@@ -420,6 +436,37 @@ if (auto menu = ccui::menu(ui, "Options", options)) {
 
 Declaring the scope before the `if` would keep it open to the end of the
 enclosing block and nest the components that follow.
+
+The instruments are plain calls. The event track edits an array you keep, so its
+count goes in by reference; the dot chart returns where a click landed:
+
+```cpp
+#include <ccui/components.hpp>
+
+double cups[8] = {8.0, 10.75, 12.25};
+int cup_count = 3;
+int selected_cup = -1;
+float curve[97];
+
+const ccui::DotSeries series[1] = {{curve, "Caffeine", true}};
+ccui::DotChartOptions chart{};
+chart.x_min = 6.0;
+chart.x_max = 30.0;
+chart.x_units = CUI_AXIS_HOURS;
+chart.unit = "MG";
+const ccui::DotChartResult plot = ccui::dot_chart(ui, "caffeine", series, 1, 97, &chart);
+if (plot.clicked) add_cup(plot.x);            // x is in the chart's x units
+
+ccui::EventTrackOptions track{};
+track.step = 0.25;
+track.units = CUI_AXIS_HOURS;
+track.selected = &selected_cup;
+ccui::event_track(ui, "cups", cups, cup_count, 8, 6.0, 30.0, &track);
+```
+
+`readout` shows one figure with its unit and a line of context, and
+`dot_display` draws a line of text in the 5 by 7 dot font; neither takes focus.
+`examples/caffeine.cpp` puts the four together.
 
 Not wrapped: the draw calls (`cui_draw_*`; `ccui::canvas` takes the paint
 callback), the code editor, diff and markdown views, the node editor, the
