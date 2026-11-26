@@ -644,6 +644,9 @@ void page_capture(ccui::ContextRef ui) {
 
 /* ---- disclosure and feedback --------------------------------------------- */
 
+/* The picture the veil and the result card show; built in the canvas section. */
+cui_texture canvas_picture(ccui::ContextRef ui);
+
 void page_disclosure(ccui::ContextRef ui) {
     static bool banner_open = true;
     static bool card_one = true;
@@ -874,6 +877,93 @@ void page_disclosure(ccui::ContextRef ui) {
         toast.action = "Undo";
         toast.show_timer = true;
         ccui::toast(ui, "3 conversations archived", &toast);
+    }
+
+    section(ui, "Veil",
+            "Covers a picture, a secret or a spoiler with moving dots, and dissolves when "
+            "clicked.");
+    {
+        static bool photo = false;
+        static bool key = false;
+        static bool spoiler = false;
+
+        cui_box veil_column{};
+        veil_column.gap = 12;
+        veil_column.pad = 12;
+        veil_column.bg = CUI_COLOR_SURFACE;
+        veil_column.border = 1;
+        veil_column.radius = 16;
+        veil_column.width = CUI_FILL;
+        veil_column.max_width = 420;
+        auto column_scope = ccui::column(ui, veil_column);
+
+        {
+            ccui::VeilOptions photo_opts{};
+            photo_opts.label = "Sensitive image";
+            photo_opts.hint = "Click to show";
+            photo_opts.toggle = true;
+            photo_opts.radius = 10;
+            auto veil_scope = ccui::veil(ui, "photo", photo, photo_opts);
+
+            cui_image_opts picture{};
+            picture.width = CUI_PX(234);
+            picture.height = CUI_PX(150);
+            picture.radius = 10;
+            ccui::image(ui, canvas_picture(ui), &picture);
+        }
+
+        cui_box secret{};
+        secret.dir = CUI_ROW;
+        secret.gap = 8;
+        secret.align = CUI_ALIGN_CENTER;
+        secret.pad = 8;
+        secret.pad_x = 10;
+        secret.bg = CUI_COLOR_SURFACE_MUTED;
+        secret.radius = 10;
+        secret.width = CUI_FILL;
+        {
+            auto secret_scope = ccui::row(ui, secret);
+
+            ccui::TextOptions prefix{};
+            prefix.font = CUI_FONT_MONO;
+            prefix.size = 12.5f;
+            prefix.color = CUI_COLOR_TEXT_SECONDARY;
+            ccui::text(ui, "sk-live-", &prefix);
+
+            cui_box key_box{};
+            key_box.width = CUI_FILL;
+            {
+                auto key_scope = ccui::box(ui, key_box);
+
+                ccui::VeilOptions key_opts{};
+                key_opts.color = CUI_COLOR_SURFACE;
+                auto veil_scope = ccui::veil(ui, "key", key, key_opts);
+
+                ccui::TextOptions key_text{};
+                key_text.font = CUI_FONT_MONO;
+                key_text.size = 12.5f;
+                ccui::text(ui, "4f9a82c1e07d55b3a9", &key_text);
+            }
+
+            ccui::ButtonOptions reveal{};
+            reveal.size = CUI_SIZE_SM;
+            if (ccui::button(ui, key ? "Hide" : "Reveal", &reveal)) key = !key;
+        }
+
+        cui_box spoiler_row{};
+        spoiler_row.gap = 4;
+        spoiler_row.wrap = true;
+        spoiler_row.align = CUI_ALIGN_CENTER;
+        {
+            auto spoiler_scope = ccui::row(ui, spoiler_row);
+            ccui::text(ui, "Finished it last night. The ending:");
+
+            ccui::VeilOptions spoiler_opts{};
+            spoiler_opts.toggle = true;
+            spoiler_opts.radius = 4;
+            auto veil_scope = ccui::veil(ui, "spoiler", spoiler, spoiler_opts);
+            ccui::text(ui, "the keeper was the narrator");
+        }
     }
 }
 
@@ -1714,16 +1804,19 @@ void page_planning(ccui::ContextRef ui) {
     }
 
     section(ui, "Gantt",
-            "Drag bars to reschedule, pull either end to change the length. Arrows follow "
+            "Drag bars to reschedule, pull either end to change the length. Curves follow "
             "dependencies.");
     static cui_gantt_task tasks[] = {
-        {"Research", "Maya Okafor", 0, 5, 1.0f, CUI_TONE_TEAL, -1, false},
-        {"Wireframes", "Aiko Tanaka", 4, 10, 1.0f, CUI_TONE_TEAL, 0, false},
-        {"Design system", "Rosa Delgado", 8, 17, 0.7f, CUI_TONE_TEAL, 1, false},
-        {"Core engine", "Jonas Berg", 6, 20, 0.55f, CUI_TONE_INFO, 0, false},
-        {"Platform backends", "Daniel Mensah", 14, 26, 0.2f, CUI_TONE_TEAL, 3, false},
-        {"Beta", nullptr, 27, 27, 0.0f, CUI_TONE_WARNING, 4, true},
-        {"Docs and launch", "Priya Nair", 28, 36, 0.0f, CUI_TONE_SUCCESS, 5, false},
+        /* no tones: each bar takes its state's color, worked out from its progress and today */
+        {"Research", "Maya Okafor", 0, 5, 1.0f, CUI_TONE_NEUTRAL, -1, false, CUI_GANTT_AUTO},
+        {"Wireframes", "Aiko Tanaka", 4, 10, 1.0f, CUI_TONE_NEUTRAL, 0, false, CUI_GANTT_AUTO},
+        {"Design system", "Rosa Delgado", 8, 17, 0.7f, CUI_TONE_NEUTRAL, 1, false, CUI_GANTT_AUTO},
+        {"Core engine", "Jonas Berg", 6, 20, 0.55f, CUI_TONE_NEUTRAL, 0, false, CUI_GANTT_AUTO},
+        {"Platform backends", "Daniel Mensah", 14, 26, 0.2f, CUI_TONE_NEUTRAL, 3, false,
+         CUI_GANTT_AUTO},
+        {"Beta", nullptr, 27, 27, 0.0f, CUI_TONE_NEUTRAL, 4, true, CUI_GANTT_AUTO},
+        {"Docs and launch", "Priya Nair", 28, 36, 0.0f, CUI_TONE_NEUTRAL, 5, false,
+         CUI_GANTT_AUTO},
     };
     const cui_date origin = ccui::date_from_days(monday - 7);
     ccui::GanttOptions gantt{};
@@ -2035,8 +2128,9 @@ void page_viz(ccui::ContextRef ui) {
             ccui::scatter_chart(ui, "scatter", series, 2, &scatter);
         }
 
-        static const cui_gauge_band bands[] = {
-            {60, CUI_TONE_SUCCESS}, {85, CUI_TONE_WARNING}, {100, CUI_TONE_DANGER}};
+        static const cui_gauge_band bands[] = {{60, CUI_TONE_SUCCESS, "Normal"},
+                                               {85, CUI_TONE_WARNING, "Busy"},
+                                               {100, CUI_TONE_DANGER, "Overloaded"}};
         cui_card_opts gauges_card{};
         gauges_card.pad = 18;
         gauges_card.width = CUI_FILL;
@@ -2067,8 +2161,8 @@ void page_viz(ccui::ContextRef ui) {
             memory.format = "%.1f";
             memory.unit = "GB";
             memory.label = "Memory";
-            memory.no_needle = true;
-            memory.ticks = -1;
+            memory.style = CUI_GAUGE_RING;
+            memory.detail = "of 32 GB";
             memory.size = 150;
             ccui::radial_gauge(ui, "mem", 0.62f * 32, 0.0f, 32.0f, &memory);
         }
@@ -2412,7 +2506,6 @@ void page_ai(ccui::ContextRef ui) {
     static char draft[512] = {};
     static int model = 0;
     static int vote = 0;
-    static int orb_state = 1;
     static int removed = -1;
     static bool busy = false;
     static double started = -1;
@@ -2595,30 +2688,6 @@ void page_ai(ccui::ContextRef ui) {
             };
             ccui::agent_plan(ui, "plan", steps, 5, &plan);
 
-            section(ui, "Voice", "Idle, listening, thinking and speaking.");
-            cui_box voice{};
-            voice.align = CUI_ALIGN_CENTER;
-            voice.gap = 12;
-            voice.width = CUI_FILL;
-            {
-                auto voice_scope = ccui::column(ui, voice);
-
-                const float level =
-                    0.35f + 0.35f * std::sin(static_cast<float>(now) * 5.1f) *
-                                std::sin(static_cast<float>(now) * 1.7f);
-                ccui::VoiceOrbOptions orb{};
-                orb.size = 170;
-                if (ccui::voice_orb(ui, "orb", static_cast<cui_voice_state>(orb_state), level,
-                                    &orb)) {
-                    orb_state = orb_state == 1 ? 0 : 1;
-                }
-
-                static const char* states[] = {"Idle", "Listening", "Thinking", "Speaking"};
-                ccui::SegmentedOptions seg{};
-                seg.size = CUI_SIZE_SM;
-                ccui::segmented(ui, "orb-state", states, 4, orb_state, &seg);
-            }
-
             section(ui, "Suggestions", "Ways to start.");
             static const cui_prompt_suggestion suggestions[] = {
                 {CUI_ICON_CODE, "Explain this code", "Walk through what it does"},
@@ -2769,9 +2838,183 @@ int files_list(void* user, const char* path, cui_file_entry* out, int cap, char*
     return 6;
 }
 
+/* A made-up project whose files you drag between folders. */
+constexpr int kGtCount = 14;
+struct GtFile {
+    const char* name;
+    int parent;
+    const char* size;
+    const char* kind;
+};
+const GtFile kGtFiles[kGtCount] = {
+    {"src", -1, "", "Folder"},             {"core.c", 0, "24 KB", "C source"},
+    {"layout.c", 0, "31 KB", "C source"},  {"widgets.c", 0, "54 KB", "C source"},
+    {"render", 0, "", "Folder"},           {"software.c", 4, "34 KB", "C source"},
+    {"opengl.c", 4, "21 KB", "C source"},  {"docs", -1, "", "Folder"},
+    {"guide.md", 7, "18 KB", "Markdown"},  {"components.md", 7, "77 KB", "Markdown"},
+    {"assets", -1, "", "Folder"},          {"logo.png", 10, "12 KB", "PNG image"},
+    {"README.md", -1, "6 KB", "Markdown"}, {"LICENSE", -1, "1 KB", "Text"},
+};
+
+cui_tree_node gt_nodes[kGtCount];
+int gt_root = 0;
+int gt_cursor = -1;
+char gt_status[160] = "Drag files and folders to move them. Hold over a closed folder to open it.";
+
+const char* gt_label(void* user, int n) {
+    (void)user;
+    return kGtFiles[n].name;
+}
+
+bool gt_folder(int n) { return (gt_nodes[n].flags & CUI_TREE_HAS_CHILDREN) != 0; }
+
+void gt_init() {
+    int last[kGtCount + 1]; /* the last child linked so far, per parent (the top level at kGtCount) */
+    for (int k = 0; k <= kGtCount; ++k) last[k] = -1;
+    gt_root = 0;
+    for (int k = 0; k < kGtCount; ++k) {
+        const int parent = kGtFiles[k].parent;
+        gt_nodes[k] = cui_tree_node{};
+        gt_nodes[k].parent = parent;
+        gt_nodes[k].first_child = -1;
+        gt_nodes[k].next_sibling = -1;
+        gt_nodes[k].flags =
+            std::strcmp(kGtFiles[k].kind, "Folder") ? 0u : CUI_TREE_HAS_CHILDREN;
+        int* link = &last[parent >= 0 ? parent : kGtCount];
+        if (*link >= 0) gt_nodes[*link].next_sibling = k;
+        else if (parent >= 0) gt_nodes[parent].first_child = k;
+        *link = k;
+    }
+    gt_nodes[0].flags |= CUI_TREE_OPEN;
+    gt_nodes[7].flags |= CUI_TREE_OPEN;
+}
+
+/* The menu of node n: what a file manager offers on a right click. */
+void gt_menu(ccui::ContextRef ui, int n) {
+    const char* name = kGtFiles[n].name;
+    if (gt_folder(n)) {
+        const bool open = (gt_nodes[n].flags & CUI_TREE_OPEN) != 0;
+        ccui::MenuItemOptions item{};
+        item.icon = open ? CUI_ICON_FOLDER : CUI_ICON_FOLDER_OPEN;
+        if (ccui::menu_item(ui, open ? "Collapse" : "Expand", &item))
+            gt_nodes[n].flags ^= CUI_TREE_OPEN;
+    } else {
+        ccui::MenuItemOptions item{};
+        item.icon = CUI_ICON_EXTERNAL_LINK;
+        if (ccui::menu_item(ui, "Open", &item))
+            std::snprintf(gt_status, sizeof gt_status, "Opened %s.", name);
+    }
+    {
+        ccui::MenuItemOptions item{};
+        item.icon = CUI_ICON_COPY;
+        if (ccui::menu_item(ui, "Copy name", &item)) {
+            ccui::set_clipboard_text(ui, name);
+            std::snprintf(gt_status, sizeof gt_status, "Copied \xe2\x80\x9c%s\xe2\x80\x9d.", name);
+        }
+    }
+    {
+        ccui::MenuItemOptions item{};
+        item.icon = CUI_ICON_INFO;
+        if (ccui::menu_item(ui, "Info", &item)) {
+            int kids = 0;
+            for (int k = gt_nodes[n].first_child; k >= 0; k = gt_nodes[k].next_sibling) kids++;
+            if (gt_folder(n))
+                std::snprintf(gt_status, sizeof gt_status, "%s: folder, %d item%s.", name, kids,
+                              kids == 1 ? "" : "s");
+            else
+                std::snprintf(gt_status, sizeof gt_status, "%s: %s, %s.", name, kGtFiles[n].kind,
+                              kGtFiles[n].size);
+        }
+    }
+    ccui::menu_separator(ui);
+    {
+        ccui::MenuItemOptions item{};
+        item.icon = CUI_ICON_ARROW_UP;
+        item.disabled = gt_nodes[n].parent < 0;
+        if (ccui::menu_item(ui, "Move to top level", &item)) {
+            int last = gt_root;
+            while (gt_nodes[last].next_sibling >= 0) last = gt_nodes[last].next_sibling;
+            gt_root = ccui::tree_move(gt_nodes, kGtCount, gt_root, &n, 1, last, CUI_TREE_DROP_AFTER);
+            std::snprintf(gt_status, sizeof gt_status, "Moved %s to the top level.", name);
+        }
+    }
+}
+
+void gt_tree(ccui::ContextRef ui) {
+    static bool init = false;
+    if (!init) {
+        gt_init();
+        init = true;
+    }
+    static const cui_grid_column cols[] = {
+        {"Name", 240, CUI_TEXT_LEFT, false, false, 0},
+        {"Size", 90, CUI_TEXT_RIGHT, false, false, 1},
+        {"Kind", 120, CUI_TEXT_LEFT, false, false, 2},
+    };
+
+    ccui::TreeTableOptions opts{};
+    opts.height = CUI_PX(400);
+    opts.root = gt_root;
+    opts.cursor = &gt_cursor;
+    opts.guides = true;
+    opts.label = gt_label;
+    opts.draggable = true;
+
+    auto table = ccui::tree_table(ui, "project", cols, 3, gt_nodes, kGtCount, &opts);
+    for (int n; (n = ccui::tree_table_row(ui)) >= 0;) {
+        const char* icon = !gt_folder(n)               ? CUI_ICON_FILE
+                           : (gt_nodes[n].flags & CUI_TREE_OPEN) ? CUI_ICON_FOLDER_OPEN
+                                                                : CUI_ICON_FOLDER;
+        ccui::tree_table_name(ui, kGtFiles[n].name, icon);
+        ccui::data_grid_cell_text(ui, kGtFiles[n].size);
+        ccui::data_grid_cell_text(ui, kGtFiles[n].kind);
+    }
+    const ccui::TreeTableEvents events = table.end();
+    /* every child is linked already: a folder that asks for more (one emptied by a move) has none */
+    for (int k = 0; k < events.load_count; ++k)
+        gt_nodes[events.load[k]].flags &= ~static_cast<std::uint32_t>(CUI_TREE_LOADING);
+    if (events.drop_count > 0) {
+        const int target = events.drop_target;
+        gt_root = ccui::tree_move(gt_nodes, kGtCount, gt_root, events.dropped, events.drop_count,
+                                  target, events.drop_where);
+        const int parent =
+            events.drop_where == CUI_TREE_DROP_INSIDE ? target : gt_nodes[target].parent;
+        if (parent >= 0) gt_nodes[parent].flags |= CUI_TREE_OPEN; /* keep the moved nodes in view */
+        const char* what = events.drop_count == 1 ? kGtFiles[events.dropped[0]].name : nullptr;
+        char many[32];
+        std::snprintf(many, sizeof many, "%d items", events.drop_count);
+        if (parent >= 0)
+            std::snprintf(gt_status, sizeof gt_status, "Moved %s into %s.", what ? what : many,
+                          kGtFiles[parent].name);
+        else
+            std::snprintf(gt_status, sizeof gt_status, "Moved %s to the top level.",
+                          what ? what : many);
+    }
+
+    int menu_node = -1;
+    if (auto menu = ccui::tree_table_menu(ui, "project", menu_node)) gt_menu(ui, menu_node);
+
+    cui_box reset_row{};
+    reset_row.gap = 8;
+    reset_row.align = CUI_ALIGN_CENTER;
+    reset_row.wrap = true;
+    {
+        auto row_scope = ccui::row(ui, reset_row);
+
+        ccui::ButtonOptions reset{};
+        reset.icon = CUI_ICON_ROTATE_CCW;
+        reset.variant = CUI_BUTTON_OUTLINE;
+        if (ccui::button(ui, "Reset", &reset)) {
+            gt_init();
+            gt_cursor = -1;
+            std::snprintf(gt_status, sizeof gt_status, "Back to the start.");
+        }
+        ccui::muted(ui, gt_status);
+    }
+}
+
 void page_files(ccui::ContextRef ui) {
-    static char folder[1024] = ".";
-    static bool open_dialog = false;
+    static char folder[1024] = ".";    static bool open_dialog = false;
     static bool save_dialog = false;
     static char chosen[1024] = {};
 
@@ -2810,6 +3053,11 @@ void page_files(ccui::ContextRef ui) {
     save_opts.save = true;
     save_opts.name = "untitled.txt";
     ccui::file_picker(ui, "save", save_dialog, chosen, sizeof chosen, &save_opts);
+
+    section(ui, "Tree table",
+            "Drag rows to move them: before, after or into a folder. Esc cancels; Shift and Ctrl "
+            "select several. Right-click a row, or press Shift+F10, for its menu.");
+    gt_tree(ui);
 
     /* a small shell over the same folder */
     static cui_terminal_buffer term{};
@@ -3716,6 +3964,797 @@ void page_instruments(ccui::ContextRef ui) {
                       &display);
 }
 
+/* ---- creative controls ----------------------------------------------- */
+
+void page_creative(ccui::ContextRef ui) {
+    static const char* const tag_names[] = {"Pending", "In progress", "Submitted", "In review",
+                                            "Success", "Failed",     "Expired"};
+    static bool tag_gone[7] = {};
+    static float coffee = 0.37f;
+    static float train = 0.8f;
+    static float hue = 190;
+    static float kelvin = 5600;
+    static float opacity = 0.72f;
+    static bool picking = false;
+    static int variations = 3;
+    static int generated = 0;
+    static cui_color palette[5] = {/* plain initializers: a static array cannot hold CUI_RGB's compound literals in MSVC */
+                                   {0xee, 0xf0, 0xf5, 255},
+                                   {0x5c, 0x63, 0x70, 255},
+                                   {0x37, 0xc6, 0xd0, 255},
+                                   {0x1f, 0x3a, 0x5f, 255},
+                                   {0xf2, 0xbd, 0x68, 255}};
+    static bool locked[5] = {};
+    static std::uint32_t palette_seed = 7;
+    static int aspect = 1;
+    static int background = 0;
+    static int format = 0;
+    static int saved_as = -1;
+    static std::uint32_t seed = 1234567890u;
+    static bool seed_fixed = false;
+
+    section(ui, "Status tag",
+            "An icon, a label and a tinted fill for each state. Click a small tag to remove it.");
+    cui_box tags{};
+    tags.gap = 8;
+    tags.wrap = true;
+    {
+        auto tags_scope = ccui::row(ui, tags);
+        for (int k = 0; k < 7; ++k)
+            ccui::status_tag(ui, tag_names[k], static_cast<cui_tag_status>(k));
+    }
+
+    cui_box removable{};
+    removable.gap = 6;
+    removable.wrap = true;
+    removable.align = CUI_ALIGN_CENTER;
+    {
+        auto removable_scope = ccui::row(ui, removable);
+        bool any = false;
+        for (int k = 0; k < 7; ++k) {
+            if (tag_gone[k]) continue;
+            any = true;
+            ccui::StatusTagOptions tag{};
+            tag.size = CUI_SIZE_SM;
+            tag.removable = true;
+            if (ccui::status_tag(ui, tag_names[k], static_cast<cui_tag_status>(k), &tag))
+                tag_gone[k] = true;
+        }
+        if (!any) {
+            ccui::ButtonOptions back{};
+            back.size = CUI_SIZE_SM;
+            back.variant = CUI_BUTTON_GHOST;
+            if (ccui::button(ui, "Bring them back", &back))
+                for (bool& gone : tag_gone) gone = false;
+        }
+    }
+
+    section(ui, "Ratio slider",
+            "Two named parts with a bar between them. Drag it or use the arrow keys (Shift for "
+            "steps of ten).");
+    cui_box ratios{};
+    ratios.gap = 12;
+    ratios.width = CUI_FILL;
+    {
+        auto ratios_scope = ccui::column(ui, ratios);
+
+        ccui::RatioSliderOptions coffee_opts{};
+        coffee_opts.tone = CUI_TONE_WARNING;
+        ccui::ratio_slider(ui, "COFFEE", "MILK", coffee, &coffee_opts);
+
+        ccui::RatioSliderOptions train_opts{};
+        train_opts.tone = CUI_TONE_INFO;
+        ccui::ratio_slider(ui, "TRAIN", "TEST", train, &train_opts);
+    }
+
+    section(ui, "Gradient and step sliders",
+            "The track is the value: a hue, a white balance, an opacity. Step sliders snap to a "
+            "few stops.");
+    cui_box sliders{};
+    sliders.dir = CUI_GRID;
+    sliders.columns = 2;
+    sliders.min_column_width = 260;
+    sliders.gap = 12;
+    sliders.width = CUI_FILL;
+    {
+        auto sliders_scope = ccui::box(ui, sliders);
+
+        ccui::GradientSliderOptions hue_opts{};
+        hue_opts.swatch = true;
+        ccui::gradient_slider(ui, "Hue", hue, 0, 360, &hue_opts);
+
+        {
+            ccui::GradientSliderOptions white{};
+            white.track = CUI_GRADIENT_TEMPERATURE;
+            white.step = 100;
+            white.tool = CUI_ICON_TARGET;
+            white.tool_tooltip = "Pick from image";
+            white.tool_on = picking;
+            if (ccui::gradient_slider(ui, "White balance", kelvin, 2500, 10000, &white) &
+                CUI_WELL_ACTION)
+                picking = !picking;
+        }
+
+        ccui::GradientSliderOptions opacity_opts{};
+        opacity_opts.track = CUI_GRADIENT_OPACITY;
+        opacity_opts.color = CUI_RGB(0x2bb8a6);
+        ccui::gradient_slider(ui, "Opacity", opacity, 0, 1, &opacity_opts);
+
+        char made[48];
+        std::snprintf(made, sizeof made, "%d \xc2\xb7 generated %d times", variations, generated);
+        ccui::StepSliderOptions steps{};
+        steps.tool = CUI_ICON_REFRESH_CW;
+        steps.tool_tooltip = "Generate";
+        steps.value = generated ? made : nullptr;
+        if (ccui::step_slider(ui, "Variations", variations, 1, 4, &steps) & CUI_WELL_ACTION)
+            generated++;
+    }
+
+    section(ui, "Palette strip", "Click a swatch to lock it, then shuffle the rest.");
+    {
+        ccui::PaletteStripOptions swatches{};
+        swatches.seed = &palette_seed;
+        swatches.value = "Click a swatch to lock it";
+        ccui::palette_strip(ui, "Color palette", palette, locked, 5, &swatches);
+    }
+
+    section(ui, "Aspect ratio, options and seed",
+            "Each ratio drawn as its own shape, a choice with the action it feeds, and a seed "
+            "that rolls.");
+    cui_box pickers{};
+    pickers.gap = 12;
+    pickers.width = CUI_FILL;
+    {
+        auto pickers_scope = ccui::column(ui, pickers);
+
+        ccui::AspectPickerOptions ratio{};
+        ratio.custom = true;
+        ccui::aspect_picker(ui, "Aspect ratio", aspect, &ratio);
+
+        cui_box option_grid{};
+        option_grid.dir = CUI_GRID;
+        option_grid.columns = 2;
+        option_grid.min_column_width = 260;
+        option_grid.gap = 12;
+        option_grid.width = CUI_FILL;
+        {
+            auto option_scope = ccui::box(ui, option_grid);
+            static const char* const backgrounds[] = {"hidden", "visible"};
+            static const char* const formats[] = {"png", "jpg", "webp"};
+            static const char* const sizes[] = {"2.4 MB", "640 KB", "410 KB"};
+
+            ccui::OptionActionOptions background_opts{};
+            background_opts.tooltip = "Cut out";
+            background_opts.value = "erase";
+            ccui::option_action(ui, "Background", backgrounds, 2, background, CUI_ICON_SCISSORS,
+                                &background_opts);
+
+            char saved[32];
+            std::snprintf(saved, sizeof saved, "saved, %s", sizes[format]);
+            ccui::OptionActionOptions save_options{};
+            save_options.tooltip = "Download";
+            save_options.value = saved_as == format ? saved : sizes[format];
+            if (ccui::option_action(ui, "Save as", formats, 3, format, CUI_ICON_DOWNLOAD,
+                                    &save_options) &
+                CUI_WELL_ACTION)
+                saved_as = format;
+        }
+
+        ccui::SeedFieldOptions seed_opts{};
+        seed_opts.value = seed_fixed ? "Same image every run" : "Random each run";
+        ccui::seed_field(ui, "Seed", seed, seed_fixed, &seed_opts);
+    }
+}
+
+/* ---- canvas and bars ------------------------------------------------------- */
+
+/* a picture for the result card, made here: a sky, a low sun and soft hills */
+/* the texture belongs to one context, so it lives in that context's state store, freed with it;
+ * a cache keyed by the context's address could hand a new context at the same address a
+ * texture from one already destroyed */
+cui_texture canvas_picture(ccui::ContextRef ui) {
+    constexpr cui_id kPictureId = 0xCA9A5B1Cu; /* a fixed id: the picture is shared by every page that shows it */
+    ccui::Texture& held = ccui::state<ccui::Texture>(ui, kPictureId);
+    if (held) return held.get();
+
+    constexpr int W = 288, H = 360;
+    static unsigned char px[W * H * 4];
+    static const float hills[3][4] = {{0.18f, 1.04f, 0.54f, 0.26f},
+                                      {0.92f, 1.08f, 0.53f, 0.26f},
+                                      {0.5f, 1.18f, 0.64f, 0.28f}};
+    static const float tint[3][3] = {{238, 143, 120}, {184, 96, 106}, {122, 63, 82}};
+    for (int y = 0; y < H; y++) {
+        for (int x = 0; x < W; x++) {
+            float acc[3] = {0, 0, 0};
+            for (int s = 0; s < 4; s++) { /* four samples a pixel, for smooth edges */
+                const float fx = static_cast<float>(x) + 0.25f + 0.5f * static_cast<float>(s & 1);
+                const float fy = static_cast<float>(y) + 0.25f + 0.5f * static_cast<float>(s >> 1);
+                const float v = fy / H;
+                const float k = v < 0.48f ? v / 0.48f : (v - 0.48f) / 0.52f;
+                float c[3];
+                if (v < 0.48f) {
+                    c[0] = 118 + 67 * k;
+                    c[1] = 169 + 43 * k;
+                    c[2] = 236 + 10 * k;
+                } else {
+                    c[0] = 185 + 57 * k;
+                    c[1] = 212 + 5 * k;
+                    c[2] = 246 - 43 * k;
+                }
+                const float dx = fx - W * 0.66f;
+                const float dy = fy - H * 0.32f;
+                const float d = std::sqrt(dx * dx + dy * dy) / W;
+                float sun = d < 0.08f ? 1.0f : d < 0.24f ? 0.55f * (1 - (d - 0.09f) / 0.15f) : 0.0f;
+                if (sun > 1) sun = 1;
+                c[0] += (255 - c[0]) * sun;
+                c[1] += (247 - c[1]) * sun;
+                c[2] += (236 - c[2]) * sun;
+                for (int h = 0; h < 3; h++) {
+                    const float ex = (fx / W - hills[h][0]) / hills[h][2];
+                    const float ey = (v - hills[h][1]) / hills[h][3];
+                    if (ex * ex + ey * ey < 1) {
+                        c[0] = tint[h][0];
+                        c[1] = tint[h][1];
+                        c[2] = tint[h][2];
+                    }
+                }
+                for (int i = 0; i < 3; i++) acc[i] += c[i] * 0.25f;
+            }
+            unsigned char* p = &px[(y * W + x) * 4];
+            p[0] = static_cast<unsigned char>(acc[0]);
+            p[1] = static_cast<unsigned char>(acc[1]);
+            p[2] = static_cast<unsigned char>(acc[2]);
+            p[3] = 255;
+        }
+    }
+    held = ccui::Texture(ui, W, H, px);
+    return held.get();
+}
+
+void page_canvas(ccui::ContextRef ui) {
+    section(ui, "Grouped toolbar",
+            "Raised groups in one pill, an inset set of modes and a primary action. Narrow the "
+            "window and the end folds into the \xe2\x80\x9cmore\xe2\x80\x9d menu.");
+    static bool numbers = true;
+    static bool bold = false;
+    static bool italic = false;
+    static int mode = 0;
+    static const char* const modes[] = {CUI_ICON_MOVE, CUI_ICON_SQUARE_PEN, CUI_ICON_TYPE};
+    static const char* const mode_names[] = {"Move", "Draw", "Text"};
+    {
+        ccui::ToolbarOptions tools{};
+        tools.style = CUI_TOOLBAR_GROUPED;
+        auto toolbar_scope = ccui::toolbar(ui, "canvas-tools", &tools);
+
+        {
+            auto group_scope = ccui::toolbar_group(ui);
+            ccui::ToolOptions undo{};
+            undo.tooltip = "Undo";
+            undo.shortcut = "Ctrl Z";
+            ccui::toolbar_button(ui, CUI_ICON_UNDO_2, &undo);
+
+            ccui::ToolOptions redo{};
+            redo.tooltip = "Redo";
+            redo.shortcut = "Ctrl Shift Z";
+            ccui::toolbar_button(ui, CUI_ICON_REDO_2, &redo);
+        }
+
+        {
+            auto group_scope = ccui::toolbar_group(ui);
+            ccui::ToolOptions digits{};
+            digits.label = "123";
+            digits.tooltip = "Numbers";
+            digits.toggle = &numbers;
+            ccui::toolbar_button(ui, nullptr, &digits);
+
+            ccui::ToolOptions bold_tool{};
+            bold_tool.tooltip = "Bold";
+            bold_tool.toggle = &bold;
+            ccui::toolbar_button(ui, CUI_ICON_BOLD, &bold_tool);
+
+            ccui::ToolOptions italic_tool{};
+            italic_tool.tooltip = "Italic";
+            italic_tool.toggle = &italic;
+            ccui::toolbar_button(ui, CUI_ICON_ITALIC, &italic_tool);
+
+            ccui::ToolbarRadioOptions mode_opts{};
+            mode_opts.labels = mode_names;
+            ccui::toolbar_radio(ui, "mode", modes, 3, mode, &mode_opts);
+        }
+
+        ccui::ToolOptions generate{};
+        generate.tooltip = "Generate";
+        ccui::toolbar_primary(ui, CUI_ICON_SPARKLES, &generate);
+    }
+
+    section(ui, "Format bar",
+            "Color, bold, underline, link, the text style (each previewed at its size), "
+            "alignment and lists. Delete asks first.");
+    static cui_text_format text_format = {CUI_TONE_ROSE,  true,  false, false, 0,
+                                          44,            CUI_FORMAT_ALIGN_LEFT,
+                                          CUI_FORMAT_LIST_NONE};
+    static int deleted = 0;
+    {
+        const int flags = ccui::format_bar(ui, "format", text_format);
+        if (flags & CUI_FORMAT_DELETE) deleted++;
+        if (flags & CUI_FORMAT_LINK) text_format.link = !text_format.link;
+
+        char note[64];
+        if (deleted)
+            std::snprintf(note, sizeof note, "Deleted %d time%s.", deleted, deleted == 1 ? "" : "s");
+        ccui::muted(ui, deleted ? note
+                                : "The bar edits one struct; the app applies it to the selection.");
+    }
+
+    section(ui, "Live cursors and canvas controls",
+            "Three people on one canvas: their pointers glide to where they move, one talks, one "
+            "has a node selected. The rail zooms in steps; click the percentage to reset.");
+    static cui_node_view view = {10, 6, 1};
+    static float nodes[3][2] = {{36, 64}, {36, 206}, {330, 124}};
+    static bool grid = true;
+    static bool layers = false;
+    {
+        cui_live_user collaborators[3] = {};
+        collaborators[0].name = "Paul";
+        collaborators[0].tone = CUI_TONE_WARNING;
+        collaborators[0].speaking = true;
+        collaborators[1].name = "Kate";
+        collaborators[1].tone = CUI_TONE_INFO;
+        collaborators[1].says = "Bumping steps to 40?";
+        collaborators[2].name = "Mario";
+        collaborators[2].tone = CUI_TONE_ROSE;
+
+        /* the app would send positions from the network; here each person picks a new spot
+         * every couple of seconds */
+        const double now = ccui::time(ui);
+        for (int k = 0; k < 3; k++) {
+            const auto step = static_cast<unsigned>(now / (1.6 + 0.4 * k));
+            const unsigned h = step * 2654435761u + static_cast<unsigned>(k) * 40503u;
+            collaborators[k].x = 60.0f + static_cast<float>(h % 420);
+            collaborators[k].y = 60.0f + static_cast<float>((h >> 12) % 220);
+            if (k == 1) collaborators[k].says = (step % 3) ? "Bumping steps to 40?" : nullptr;
+        }
+        ccui::request_wakeup(ui, 0.4f);
+
+        cui_canvas_toggle toggles[] = {{CUI_ICON_EYE, "Show grid", &grid},
+                                       {CUI_ICON_LAYERS, "Layers", &layers}};
+
+        cui_box stage{};
+        stage.dir = CUI_STACK;
+        stage.width = CUI_FILL;
+        stage.height = CUI_PX(360);
+        stage.radius = 14;
+        stage.clip = true;
+        {
+            auto stage_scope = ccui::box(ui, stage);
+
+            cui_node_editor_opts graph{};
+            graph.height = CUI_PX(360);
+            graph.no_grid = !grid;
+            if (cui_node_editor_begin_ex(ui.get(), "canvas-graph", &view, &graph)) {
+                static const char* titles[3] = {"Positive", "Negative", "Generate"};
+                static const char* bodies[3] = {
+                    "A black bear, minimalist style, soft gradients", "No text, no people",
+                    "Steps 30 \xc2\xb7 dpm++ 2M"};
+
+                for (int i = 0; i < 3; i++) {
+                    cui_node_opts node{};
+                    node.width = 184;
+                    cui_node_begin_ex(ui.get(), i, &nodes[i][0], &nodes[i][1], titles[i], &node);
+
+                    cui_pin_opts pin{};
+                    pin.type = 1;
+                    if (i < 2) {
+                        cui_node_output_ex(ui.get(), i + 1, i == 0 ? "Prompt" : "Avoid", &pin);
+                    } else {
+                        cui_node_input_ex(ui.get(), 3, "Prompt", &pin);
+                        cui_node_input_ex(ui.get(), 4, "Avoid", &pin);
+                    }
+
+                    cui_node_content_begin(ui.get());
+                    ccui::TextOptions body{};
+                    body.size = 12;
+                    body.color = CUI_COLOR_TEXT_SECONDARY;
+                    ccui::text(ui, bodies[i], &body);
+                    cui_node_content_end(ui.get());
+
+                    cui_node_end(ui.get());
+
+                    if (i == 2) {
+                        ccui::SelectionRingOptions ring{};
+                        ring.name = "Paul";
+                        ccui::selection_ring(ui, ccui::color_of(ui, CUI_COLOR_WARNING), &ring);
+                    }
+                }
+                cui_node_link(ui.get(), 1, 1, 3);
+                cui_node_link(ui.get(), 2, 2, 4);
+                cui_node_editor_end(ui.get());
+            }
+
+            cui_rect bounds{nodes[0][0], nodes[0][1], nodes[2][0] + 184 - nodes[0][0], 290};
+            ccui::CanvasControlsOptions zoom{};
+            zoom.content = bounds;
+            zoom.toggles = toggles;
+            zoom.toggle_count = 2;
+            ccui::canvas_controls(ui, "canvas-zoom", view, &zoom);
+
+            ccui::LiveCursorsOptions cursors{};
+            cursors.view = &view;
+            ccui::live_cursors(ui, "canvas-people", collaborators, 3, &cursors);
+
+            cui_box here{};
+            here.pad = 12;
+            {
+                auto here_scope = ccui::box(ui, here);
+                ccui::presence_pill(ui, "canvas-here", collaborators, 3);
+            }
+        }
+    }
+
+    section(ui, "Result card and selection bar",
+            "A picture with its status and caption, and its actions in a floating toolbar. Tick "
+            "files and a bar slides up; Esc clears.");
+    static bool saved = false;
+    static int scale = 1;
+    static int type = 0;
+    static const char* const scales[] = {"1x", "2x", "4x"};
+    static const char* const types[] = {"PNG", "JPG", "WEBP"};
+    static bool picked[5] = {true, true, true, false, false};
+    static const char* names[] = {"hero-dark.png", "hero-light.png", "social-card.png",
+                                  "icon-512.png", "thumb@2x.png"};
+    static const char* sizes[] = {"2.4 MB", "2.3 MB", "812 KB", "96 KB", "140 KB"};
+    static const cui_selection_action acts[] = {{CUI_ICON_MOVE, "Move", CUI_TONE_NEUTRAL},
+                                                {CUI_ICON_COPY, "Copy", CUI_TONE_NEUTRAL},
+                                                {CUI_ICON_TRASH_2, "Delete", CUI_TONE_DANGER}};
+    {
+        cui_box result_row{};
+        result_row.gap = 28;
+        result_row.wrap = true;
+        result_row.align = CUI_ALIGN_START;
+        result_row.width = CUI_FILL;
+        result_row.pad_bottom = 60;
+        auto result_scope = ccui::row(ui, result_row);
+
+        cui_box picture_column{};
+        picture_column.gap = 10;
+        picture_column.align = CUI_ALIGN_CENTER;
+        picture_column.min_width = 360; /* room for the whole action bar */
+        {
+            auto column_scope = ccui::column(ui, picture_column);
+
+            ccui::ResultCardOptions card{};
+            card.caption = "Minimal illustration, soft gradients and smooth shapes against a clear sky";
+            card.badge = "Done in 4.2 s";
+            card.image_w = 288;
+            card.image_h = 360;
+            card.width = CUI_PX(344);
+            ccui::result_card(ui, "canvas-result", canvas_picture(ui), "Final result", &card);
+
+            ccui::ToolbarOptions floating{};
+            floating.style = CUI_TOOLBAR_FLOATING;
+            auto actions_scope = ccui::toolbar(ui, "canvas-result-actions", &floating);
+
+            ccui::ToolOptions expand{};
+            expand.tooltip = "Expand";
+            ccui::toolbar_button(ui, CUI_ICON_MAXIMIZE_2, &expand);
+
+            ccui::ToolOptions bookmark{};
+            bookmark.tooltip = "Save";
+            bookmark.toggle = &saved;
+            bookmark.tone = CUI_TONE_WARNING;
+            ccui::toolbar_button(ui, CUI_ICON_BOOKMARK, &bookmark);
+
+            ccui::ToolOptions copy{};
+            copy.tooltip = "Copy";
+            ccui::toolbar_button(ui, CUI_ICON_COPY, &copy);
+
+            ccui::ToolOptions compare{};
+            compare.tooltip = "Compare";
+            ccui::toolbar_button(ui, CUI_ICON_PANEL_LEFT, &compare);
+
+            ccui::toolbar_separator(ui);
+
+            ccui::ToolOptions scale_tool{};
+            scale_tool.tooltip = "Scale";
+            ccui::toolbar_cycle(ui, "scale", scales, 3, scale, &scale_tool);
+
+            ccui::ToolOptions type_tool{};
+            type_tool.tooltip = "Format";
+            ccui::toolbar_cycle(ui, "type", types, 3, type, &type_tool);
+
+            ccui::toolbar_separator(ui);
+
+            ccui::ToolOptions download{};
+            download.tooltip = "Download";
+            ccui::toolbar_button(ui, CUI_ICON_DOWNLOAD, &download);
+        }
+
+        cui_box files{};
+        files.id = "canvas-files";
+        files.width = CUI_FILL;
+        files.min_width = 280;
+        files.max_width = 520;
+        files.pad = 4;
+        files.gap = 2;
+        files.bg = CUI_COLOR_SURFACE;
+        files.border = 1;
+        files.radius = 14;
+        {
+            auto files_scope = ccui::column(ui, files);
+            for (int k = 0; k < 5; k++) {
+                auto id_scope = ccui::id_scope(ui, k);
+
+                cui_box file_row{};
+                file_row.dir = CUI_ROW;
+                file_row.width = CUI_FILL;
+                file_row.height = CUI_PX(44);
+                file_row.pad_x = 10;
+                file_row.gap = 12;
+                file_row.align = CUI_ALIGN_CENTER;
+                file_row.radius = 10;
+                file_row.bg = picked[k] ? CUI_COLOR_ACCENT_SUBTLE : cui_color{0, 0, 0, 0};
+                {
+                    auto file_scope = ccui::row(ui, file_row);
+                    ccui::checkbox(ui, "##pick", picked[k]);
+                    ccui::icon(ui, CUI_ICON_IMAGE, 15, ccui::color_of(ui, CUI_COLOR_TEXT_MUTED));
+
+                    cui_box name_box{};
+                    name_box.width = CUI_FILL;
+                    {
+                        auto name_scope = ccui::box(ui, name_box);
+                        ccui::label(ui, names[k]);
+                    }
+
+                    ccui::TextOptions size_text{};
+                    size_text.size = 12;
+                    size_text.color = CUI_COLOR_TEXT_MUTED;
+                    size_text.tabular = true;
+                    ccui::text(ui, sizes[k], &size_text);
+                }
+            }
+        }
+
+        ccui::SelectionBarOptions bulk{};
+        bulk.selected = picked;
+        bulk.item_count = 5;
+        bulk.anchor = ccui::make_id(ui, "canvas-files");
+        ccui::selection_bar(ui, "canvas-bulk", 0, acts, 3, &bulk);
+    }
+}
+
+/* ---- voice ---------------------------------------------------------------- */
+
+/* A stand-in for a microphone: words with pauses between them. The page measures it
+ * 20 times a second, as an app would read its audio input. */
+float voice_noise(float t, float s) {
+    return (std::sin(t * 1.7f + s) * 0.5f + std::sin(t * 3.1f + s * 2.3f) * 0.3f +
+            std::sin(t * 7.3f + s * 0.7f) * 0.2f) *
+               0.5f +
+           0.5f;
+}
+
+float voice_level(float t, float s) {
+    return (std::sin(t * 2.6f + s) > -0.45f ? 1.0f : 0.06f) *
+           (0.28f + voice_noise(t * 2.4f, s) * 0.72f);
+}
+
+constexpr float kVoiceRate = 20.0f; /* levels a second */
+constexpr int kVoiceMax = 600;      /* thirty seconds */
+
+struct VoiceMessage {
+    float levels[64];
+    cui_voice_note note;
+    bool mine;
+};
+
+/* a spoken conversation that plays in a loop: you ask, it thinks (no sound) and answers */
+struct VoiceTurn {
+    cui_voice_owner who;
+    float seconds;
+    bool thinking;
+    const char* text;
+};
+const VoiceTurn kVoiceScript[] = {
+    {CUI_VOICE_YOU, 3.2f, false, "What's the weather like tomorrow morning?"},
+    {CUI_VOICE_REPLY, 1.4f, true, nullptr},
+    {CUI_VOICE_REPLY, 4.2f, false,
+     "Clear and cool, about 9 degrees at eight, warming to 15 by noon."},
+    {CUI_VOICE_YOU, 2.4f, false, "Should I bring a jacket?"},
+    {CUI_VOICE_REPLY, 1.1f, true, nullptr},
+    {CUI_VOICE_REPLY, 3.0f, false, "A light one, yes. It's breezy until around ten."},
+};
+
+int voice_turn_at(float t, float* into) {
+    float total = 0;
+    for (const VoiceTurn& turn : kVoiceScript) total += turn.seconds;
+    t = std::fmod(t, total);
+    for (int k = 0; k < 6; k++) {
+        if (t < kVoiceScript[k].seconds) {
+            *into = t;
+            return k;
+        }
+        t -= kVoiceScript[k].seconds;
+    }
+    *into = 0;
+    return 0;
+}
+
+void page_voice(ccui::ContextRef ui) {
+    static char draft[256] = "";
+    static bool recording = false;
+    static bool muted = false;
+    static float take[kVoiceMax];
+    static int take_n = 0;
+    static VoiceMessage msgs[8];
+    static int msg_n = 0;
+    static float call[240];
+    static std::uint8_t call_who[240];
+    static int call_n = 0;
+    static double last = -1;
+    static double call_start = 0;
+    static double next_level = 0;
+
+    const double now = ccui::time(ui);
+    const float dt = last < 0 ? 0.0f : static_cast<float>(now - last);
+    last = now;
+    if (msg_n == 0) { /* a message that came in earlier */
+        VoiceMessage* m = &msgs[msg_n++];
+        for (int k = 0; k < 64; k++)
+            m->levels[k] = (0.2f + voice_noise(k * 0.3f, 0.4f) * 0.8f) *
+                           (std::sin(k * 0.45f + 0.4f) > -0.7f ? 1.0f : 0.15f);
+        m->note = cui_voice_note{m->levels, 64, 0, 9, 1, false};
+    }
+
+    /* measure the "microphone" and the call 20 times a second */
+    while (next_level <= now) {
+        const auto t = static_cast<float>(next_level);
+        if (recording && take_n < kVoiceMax) take[take_n++] = 0.85f * voice_level(t * 1.1f, 1.7f);
+
+        float into;
+        const int k = voice_turn_at(t - static_cast<float>(call_start), &into);
+        const VoiceTurn* turn = &kVoiceScript[k];
+        if (call_n == 240) {
+            std::memmove(call, call + 1, sizeof call - sizeof call[0]);
+            std::memmove(call_who, call_who + 1, sizeof call_who - 1);
+            call_n--;
+        }
+        call_who[call_n] = static_cast<std::uint8_t>(turn->who);
+        call[call_n++] =
+            turn->thinking ? CUI_VOICE_SILENT
+            : turn->who == CUI_VOICE_YOU
+                ? (muted ? 0.0f : 0.8f * voice_level(t * 1.3f, 2))
+                : voice_level(t * 1.4f, 5);
+        next_level += 1.0 / kVoiceRate;
+    }
+    if (next_level - now > 1) next_level = now; /* after a pause, start from now */
+
+    section(ui, "Voice messages",
+            "Press the microphone to record: the strip scrolls with the level. Cancel throws the "
+            "take away, send adds it below.");
+    cui_box messages{};
+    messages.gap = 10;
+    messages.width = CUI_FILL;
+    messages.max_width = 620;
+    {
+        auto messages_scope = ccui::column(ui, messages);
+
+        for (int k = 0; k < msg_n; k++) {
+            VoiceMessage* m = &msgs[k];
+            if (m->note.playing) { /* the "player": the page plays nothing, it only moves the position */
+                m->note.position += dt * (m->note.speed > 0 ? m->note.speed : 1);
+                if (m->note.position >= m->note.duration) {
+                    m->note.position = 0;
+                    m->note.playing = false;
+                }
+                ccui::request_wakeup(ui, 1.0f / 30.0f);
+            }
+            {
+                auto id_scope = ccui::id_scope(ui, k);
+
+                ccui::VoiceNoteOptions note_opts{};
+                note_opts.mine = m->mine;
+                ccui::voice_note(ui, "note", m->note, &note_opts);
+            }
+        }
+
+        ccui::ComposerOptions composer{};
+        composer.placeholder = "Message";
+        composer.mic = true;
+        composer.recording = recording;
+        composer.levels = take;
+        composer.level_count = take_n;
+        composer.record_seconds = static_cast<float>(take_n) / kVoiceRate;
+        const int event = ccui::chat_composer(ui, "composer", draft, sizeof draft, &composer);
+
+        if (event & CUI_COMPOSER_RECORD) {
+            recording = true;
+            take_n = 0;
+        }
+        if (event & CUI_COMPOSER_CANCEL) recording = false;
+        if (event & CUI_COMPOSER_VOICE) {
+            recording = false;
+            if (msg_n == 8) {
+                std::memmove(msgs + 1, msgs + 2, sizeof msgs[0] * 6);
+                msg_n--;
+            }
+            VoiceMessage* m = &msgs[msg_n++];
+            ccui::voice_resample(take, take_n, m->levels, 64); /* a short waveform kept with the message */
+            m->note = cui_voice_note{m->levels, 64, 0,
+                                     static_cast<float>(take_n) / kVoiceRate, 1, false};
+            m->mine = true;
+            for (int k = 0; k < msg_n; k++) msgs[k].note.levels = msgs[k].levels; /* moved by the memmove */
+        }
+        if (event & CUI_COMPOSER_SEND) draft[0] = 0;
+        if (recording) ccui::request_wakeup(ui, 1.0f / kVoiceRate);
+    }
+
+    section(ui, "Voice session",
+            "Both voices on one timeline, with the live transcript. While it thinks there is no "
+            "sound, so the strip stays flat.");
+    float into;
+    const int turn_index = voice_turn_at(static_cast<float>(now - call_start), &into);
+    const VoiceTurn* current = &kVoiceScript[turn_index];
+    /* a turn is only listed after a thinking one when the last thing said was before it */
+    const VoiceTurn* said = current->thinking ? &kVoiceScript[turn_index - 1] : current;
+    const cui_voice_state state = current->thinking ? CUI_VOICE_THINKING
+                                  : current->who == CUI_VOICE_REPLY ? CUI_VOICE_SPEAKING
+                                  : muted                          ? CUI_VOICE_MUTED
+                                                                   : CUI_VOICE_LISTENING;
+    const float reveal = current->thinking ? 1.0f : into / current->seconds * 1.15f;
+    const int length = static_cast<int>(std::strlen(said->text));
+    const int shown = reveal >= 1 ? length : static_cast<int>(length * reveal);
+    char spoken[128];
+    std::snprintf(spoken, sizeof spoken, "%.*s", shown, said->text);
+    cui_card_opts call_card{};
+    call_card.pad = 20;
+    call_card.width = CUI_FILL;
+    call_card.max_width = 620;
+    {
+        auto card_scope = ccui::card(ui, call_card);
+
+        ccui::VoiceSessionOptions session{};
+        session.owners = call_who;
+        session.transcript = spoken;
+        session.upcoming = said->text + shown;
+        session.speaker = said->who;
+        session.muted = &muted;
+        const int flags = ccui::voice_session(ui, "call", state, call, call_n, &session);
+        if (flags & CUI_VOICE_SESSION_END) {
+            call_start = now;
+            call_n = 0;
+            ccui::ToastOptions toast{};
+            toast.description = "A new one starts from the top.";
+            ccui::toast(ui, "Call ended", &toast);
+        }
+    }
+    ccui::request_wakeup(ui, 1.0f / kVoiceRate);
+
+    section(ui, "Voice waveform",
+            "The strip on its own: the newest levels scroll in from the right, a finished clip "
+            "fits the width and seeks.");
+    static float clip[160];
+    static float clip_progress = 0.3f;
+    for (int i = 0; i < 160; i++)
+        clip[i] = (0.2f + voice_noise(i * 0.22f, 1.3f) * 0.8f) *
+                  (std::sin(i * 0.12f + 1) > -0.75f ? 1.0f : 0.1f);
+
+    cui_box strips{};
+    strips.gap = 12;
+    strips.width = CUI_FILL;
+    strips.max_width = 620;
+    {
+        auto strips_scope = ccui::column(ui, strips);
+
+        ccui::VoiceWaveOptions live{};
+        live.owners = call_who;
+        ccui::voice_wave(ui, "live", call, call_n, &live);
+
+        ccui::VoiceWaveOptions whole{};
+        whole.progress = &clip_progress;
+        ccui::voice_wave(ui, "clip", clip, 160, &whole);
+    }
+}
+
 /* ---- registry ------------------------------------------------------------ */
 
 struct MorePage {
@@ -3743,6 +4782,9 @@ const MorePage kMorePages[] = {
     {"Developer tools", CUI_ICON_SQUARE_TERMINAL, page_devtools},
     {"More developer tools", CUI_ICON_BUG, page_devtools2},
     {"Instruments", CUI_ICON_CHART_LINE, page_instruments},
+    {"Creative controls", CUI_ICON_PALETTE, page_creative},
+    {"Canvas and bars", CUI_ICON_LAYERS, page_canvas},
+    {"Voice", CUI_ICON_MIC, page_voice},
 };
 
 } // namespace

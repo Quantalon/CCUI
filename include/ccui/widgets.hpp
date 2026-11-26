@@ -41,10 +41,15 @@ using DialogOptions = cui_dialog_opts;
 using SheetOptions = cui_sheet_opts;
 using TreeOptions = cui_tree_opts;
 using UserMenuOptions = cui_user_menu_opts;
+using VeilOptions = cui_veil_opts;
 
 using ToastOptions = cui_toast_opts;
 using AlertOptions = cui_alert_opts;
 using ProgressOptions = cui_progress_opts;
+using SpinnerOptions = cui_spinner_opts;
+using SpinnerStyle = cui_spinner_style;
+using SkeletonGroupOptions = cui_skeleton_group_opts;
+using StatusSpinnerOptions = cui_status_spinner_opts;
 using BadgeOptions = cui_badge_opts;
 using AvatarOptions = cui_avatar_opts;
 using ListItemOptions = cui_list_item_opts;
@@ -369,6 +374,16 @@ inline Scope tree(ContextRef ui, zstring label_text, const TreeOptions& opts) {
 
 inline bool tree_clicked(ContextRef ui) { return cui_tree_clicked(ui.get()); }
 
+/* Covers what is built inside with a moving dither (a picture, a secret, a
+ * spoiler) until *revealed; a click, Enter or Space dissolves it. Pass `changed`
+ * to learn whether a click or a key flipped the flag this frame. */
+inline Scope veil(ContextRef ui, zstring id, bool& revealed, const VeilOptions& opts = {},
+                  bool* changed = nullptr) {
+    const bool flipped = cui_veil_begin_ex(ui.get(), id.c_str(), &revealed, &opts);
+    if (changed) *changed = flipped;
+    return Scope(ui.get(), &cui_veil_end);
+}
+
 /* The row of buttons at the bottom of a dialog. */
 inline Scope dialog_footer(ContextRef ui) {
     cui_dialog_footer_begin(ui.get());
@@ -413,10 +428,27 @@ inline void progress(ContextRef ui, float value, const ProgressOptions* opts = n
     cui_progress_ex(ui.get(), value, opts);
 }
 
-inline void spinner(ContextRef ui, float size) { cui_spinner(ui.get(), size); }
+/* A spinner for as long as you call it: the plain ring, or one of the dither
+ * styles in SpinnerOptions::style. */
+inline void spinner(ContextRef ui, float size, const SpinnerOptions* opts = nullptr) {
+    cui_spinner_ex(ui.get(), size, opts);
+}
 
 inline void skeleton(ContextRef ui, cui_size width, float height) {
     cui_skeleton(ui.get(), width, height);
+}
+
+/* Placeholders built inside share one shine, and in dots with dither = true. */
+inline Scope skeleton_group(ContextRef ui, const SkeletonGroupOptions& opts = {}) {
+    cui_skeleton_group_begin_ex(ui.get(), &opts);
+    return Scope(ui.get(), &cui_skeleton_group_end);
+}
+
+/* A ring while a status is busy that resolves into a check or a cross. Returns
+ * true while it still shows something. */
+inline bool status_spinner(ContextRef ui, zstring id, cui_status status,
+                           const StatusSpinnerOptions* opts = nullptr) {
+    return cui_status_spinner_ex(ui.get(), id.c_str(), status, opts);
 }
 
 inline void badge(ContextRef ui, zstring value, const BadgeOptions* opts = nullptr) {

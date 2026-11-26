@@ -37,6 +37,8 @@ namespace ccui {
 using BannerOptions = cui_banner_opts;
 using BarListOptions = cui_bar_list_opts;
 using CandlestickOptions = cui_candlestick_opts;
+using CanvasControlsOptions = cui_canvas_controls_opts;
+using CanvasOptions = cui_canvas_opts;
 using CardStackOptions = cui_card_stack_opts;
 using CarouselOptions = cui_carousel_opts;
 using ChartOptions = cui_chart_opts;
@@ -63,8 +65,10 @@ using FaderOptions = cui_fader_opts;
 using FileBrowserOptions = cui_file_browser_opts;
 using FilePickerOptions = cui_file_picker_opts;
 using FilterField = cui_filter_field;
+using FormatBarOptions = cui_format_bar_opts;
 using FunnelOptions = cui_funnel_opts;
 using GanttOptions = cui_gantt_opts;
+using GradientSliderOptions = cui_gradient_slider_opts;
 using GradientTextOptions = cui_gradient_text_opts;
 using GridColumn = cui_grid_column;
 using GridOptions = cui_grid_opts;
@@ -73,6 +77,7 @@ using CalendarHeatmapOptions = cui_calendar_heatmap_opts;
 using HistogramOptions = cui_histogram_opts;
 using HoldOptions = cui_hold_opts;
 using HoverCardOptions = cui_hover_card_opts;
+using AspectPickerOptions = cui_aspect_picker_opts;
 using ImageViewerOptions = cui_image_viewer_opts;
 using InlineEditOptions = cui_inline_edit_opts;
 using JsonOptions = cui_json_opts;
@@ -80,24 +85,34 @@ using KanbanColumnOptions = cui_kanban_column_opts;
 using KnobOptions = cui_knob_opts;
 using KvEditorOptions = cui_kv_editor_opts;
 using LevelMeterOptions = cui_level_meter_opts;
+using LiveCursorsOptions = cui_live_cursors_opts;
 using LoaderOptions = cui_loader_opts;
 using MetricOptions = cui_metric_opts;
 using MoneyOptions = cui_money_opts;
 using MonthOptions = cui_month_opts;
 using MultiSelectOptions = cui_multi_select_opts;
 using NowPlayingOptions = cui_now_playing_opts;
+using OptionActionOptions = cui_option_action_opts;
+using PaletteStripOptions = cui_palette_strip_opts;
+using PatternMeterOptions = cui_pattern_meter_opts;
+using PresencePillOptions = cui_presence_pill_opts;
 using RadarOptions = cui_radar_opts;
 using RadialGaugeOptions = cui_radial_gauge_opts;
 using RadioCardsOptions = cui_radio_cards_opts;
+using RatioSliderOptions = cui_ratio_slider_opts;
 using ReadoutOptions = cui_readout_opts;
 using RegexTesterOptions = cui_regex_tester_opts;
 using RequestBarOptions = cui_request_bar_opts;
+using ResultCardOptions = cui_result_card_opts;
 using RingsOptions = cui_rings_opts;
 using RulerOptions = cui_ruler_opts;
 using SankeyOptions = cui_sankey_opts;
 using ScatterOptions = cui_scatter_opts;
 using ScheduleOptions = cui_schedule_opts;
 using ScrubOptions = cui_scrub_opts;
+using SeedFieldOptions = cui_seed_field_opts;
+using SelectionBarOptions = cui_selection_bar_opts;
+using SelectionRingOptions = cui_selection_ring_opts;
 using ShortcutRecorderOptions = cui_shortcut_recorder_opts;
 using SignatureOptions = cui_signature_opts;
 using SpeedDialOptions = cui_speed_dial_opts;
@@ -106,6 +121,8 @@ using SplitButtonOptions = cui_split_button_opts;
 using SpotlightOptions = cui_spotlight_opts;
 using StackTraceOptions = cui_stack_trace_opts;
 using StatusButtonOptions = cui_status_button_opts;
+using StatusTagOptions = cui_status_tag_opts;
+using StepSliderOptions = cui_step_slider_opts;
 using TabBarOptions = cui_tab_bar_opts;
 using TagOptions = cui_tag_opts;
 using TestExplorerOptions = cui_test_explorer_opts;
@@ -113,11 +130,17 @@ using TileOptions = cui_tile_opts;
 using TimeHistogramOptions = cui_time_histogram_opts;
 using TimeOptions = cui_time_opts;
 using ToggleGroupOptions = cui_toggle_group_opts;
+using ToolbarOptions = cui_toolbar_opts;
+using ToolbarRadioOptions = cui_toolbar_radio_opts;
+using ToolOptions = cui_tool_opts;
 using TourOptions = cui_tour_opts;
 using TraceOptions = cui_trace_opts;
 using TreemapOptions = cui_treemap_opts;
 using UptimeOptions = cui_uptime_opts;
+using VoiceNoteOptions = cui_voice_note_opts;
 using VoiceOrbOptions = cui_voice_orb_opts;
+using VoiceSessionOptions = cui_voice_session_opts;
+using VoiceWaveOptions = cui_voice_wave_opts;
 using WaffleOptions = cui_waffle_opts;
 using WaveformOptions = cui_waveform_opts;
 using WeekOptions = cui_week_opts;
@@ -126,11 +149,13 @@ using WheelOptions = cui_wheel_opts;
 using ApiEndpoint = cui_api_endpoint;
 using ApiParam = cui_api_param;
 using ApiExplorerResult = cui_api_explorer_result;
+using Aspect = cui_aspect;
 using BlameCommit = cui_blame_commit;
 using BlameResult = cui_blame_result;
 using CalEvent = cui_cal_event;
 using Candle = cui_candle;
 using CanvasResult = cui_canvas_result;
+using CanvasToggle = cui_canvas_toggle;
 using ChartAnnotation = cui_chart_annotation;
 using CheckStep = cui_check_step;
 using Choice = cui_choice;
@@ -159,9 +184,12 @@ using KeyCombo = cui_key_combo;
 using KeymapBinding = cui_keymap_binding;
 using KeymapResult = cui_keymap_result;
 using KvPair = cui_kv_pair;
+using LiveUser = cui_live_user;
+using MeterPart = cui_meter_part;
 using MonthEvent = cui_month_event;
 using MonthResult = cui_month_result;
 using NetRequest = cui_net_request;
+using NodeView = cui_node_view;
 using NowPlaying = cui_now_playing;
 using PipelineJob = cui_pipeline_job;
 using PipelineResult = cui_pipeline_result;
@@ -176,6 +204,7 @@ using RequestBarResult = cui_request_bar_result;
 using SankeyLink = cui_sankey_link;
 using ScatterSeries = cui_scatter_series;
 using ScheduleResult = cui_schedule_result;
+using SelectionAction = cui_selection_action;
 using Series = cui_series;
 using SpeedAction = cui_speed_action;
 using StackFrame = cui_stack_frame;
@@ -188,17 +217,24 @@ using TerminalOptions = cui_terminal_opts;
 using TerminalResult = cui_terminal_result;
 using TestExplorerResult = cui_test_explorer_result;
 using TestItem = cui_test_item;
+using TextFormat = cui_text_format;
+using TextStyle = cui_text_style;
 using TickerItem = cui_ticker_item;
 using TickerOptions = cui_ticker_opts;
 using TocItem = cui_toc_item;
 using TourStep = cui_tour_step;
+using TraceLink = cui_trace_link;
 using TraceMarker = cui_trace_marker;
 using TraceResult = cui_trace_result;
 using TraceSpan = cui_trace_span;
 using TraceTrack = cui_trace_track;
 using TraceView = cui_trace_view;
+using TreeNode = cui_tree_node;
+using TreeTableEvents = cui_tree_table_events;
+using TreeTableOptions = cui_tree_table_opts;
 using UptimeResult = cui_uptime_result;
 using UptimeService = cui_uptime_service;
+using VoiceNote = cui_voice_note;
 using WaterfallOptions = cui_waterfall_opts;
 using WaterfallResult = cui_waterfall_result;
 using KeymapOptions = cui_keymap_opts;
@@ -211,6 +247,15 @@ using ApiExplorerOptions = cui_api_explorer_opts;
 using TimeHistogramResult = cui_time_histogram_result;
 using ChecklistOptions = cui_checklist_opts;
 using BlameOptions = cui_blame_opts;
+
+/* Enums, for the parameters that want the type by name. */
+using AxisLabel = cui_axis_label_fn;
+using GanttState = cui_gantt_state;
+using GaugeStyle = cui_gauge_style;
+using GradientTrack = cui_gradient_track;
+using TagStatus = cui_tag_status;
+using ToolbarStyle = cui_toolbar_style;
+using VoiceOwner = cui_voice_owner;
 
 /* ------------------------------------------------------------------------- */
 /* Scopes whose end returns a value                                          */
@@ -411,6 +456,38 @@ private:
     bool clicked_ = false;
 };
 
+/* cui_tree_table_end reports what the user did: the activated node, the nodes to
+ * load, a selection or sort change, and the nodes of a drag and drop. end()
+ * returns it; the destructor closes a block the caller left open. */
+class [[nodiscard]] TreeTableScope {
+public:
+    TreeTableScope() noexcept = default;
+
+    TreeTableScope(ContextRef ui, zstring id, const GridColumn* columns, int column_count,
+                   TreeNode* nodes, int node_count, const TreeTableOptions* opts = nullptr)
+        : ui_(ui.get()) {
+        if (ui_)
+            cui_tree_table_begin_ex(ui_, id.c_str(), columns, column_count, nodes, node_count,
+                                    opts);
+    }
+
+    ~TreeTableScope() { (void)end(); }
+
+    TreeTableScope(TreeTableScope&& other) noexcept : ui_(std::exchange(other.ui_, nullptr)) {}
+    TreeTableScope& operator=(TreeTableScope&&) = delete;
+    TreeTableScope(const TreeTableScope&) = delete;
+    TreeTableScope& operator=(const TreeTableScope&) = delete;
+
+    TreeTableEvents end() noexcept {
+        if (!ui_) return TreeTableEvents{};
+        cui_ctx* ui = std::exchange(ui_, nullptr);
+        return cui_tree_table_end(ui);
+    }
+
+private:
+    cui_ctx* ui_ = nullptr;
+};
+
 /* ------------------------------------------------------------------------- */
 /* Layout, identity and small components                                     */
 /* ------------------------------------------------------------------------- */
@@ -441,6 +518,28 @@ inline void scroll_to(ContextRef ui, zstring scroll_id, float y) {
 inline CanvasResult canvas(ContextRef ui, zstring id, cui_size width, cui_size height,
                            cui_paint_fn paint, const void* user, std::size_t user_size) {
     return cui_canvas(ui.get(), id.c_str(), width, height, paint, user, user_size);
+}
+
+/* The same canvas with focus and input options. With focusable it is a tab stop
+ * that Enter or Space clicks; with component_input the app routes keys to it
+ * instead. A zeroed CanvasOptions behaves like ccui::canvas. */
+inline CanvasResult canvas(ContextRef ui, zstring id, cui_size width, cui_size height,
+                           cui_paint_fn paint, const void* user, std::size_t user_size,
+                           const CanvasOptions& opts) {
+    return cui_canvas_ex(ui.get(), id.c_str(), width, height, paint, user, user_size, &opts);
+}
+
+/* Called from a canvas paint callback: the part of the canvas that takes the
+ * wheel, so an enclosing scroll area does not. Give the region an id of its
+ * own, not the canvas's. */
+inline void wheel_region(ContextRef ui, cui_id id, cui_rect rect) {
+    cui_wheel_region(ui.get(), id, rect);
+}
+
+/* The wheel aimed at a wheel region this frame, in lines with +y up, consumed.
+ * Call it once per frame and only in a scope where the canvas is enabled. */
+inline bool wheel_take(ContextRef ui, cui_id id, cui_vec2& delta) {
+    return cui_wheel_take(ui.get(), id, &delta);
 }
 
 /* Rows the user can drag into a new order. Call end() to learn whether the
@@ -737,6 +836,55 @@ inline bool data_grid_cell_edit(ContextRef ui, char* buf, std::size_t cap) {
     return cui_data_grid_cell_edit(ui.get(), buf, cap);
 }
 
+/* A tree table over your node array: a data grid whose rows have parents. Build
+ * rows with tree_table_row/name/cell while it is open, then call end() for the
+ * events; with TreeTableOptions::draggable, a drop arrives there and
+ * ccui::tree_move relinks the nodes.
+ *
+ *     auto table = ccui::tree_table(ui, "files", columns, 3, nodes, count, &opts);
+ *     for (int n; (n = ccui::tree_table_row(ui)) >= 0;) {
+ *         ccui::tree_table_name(ui, labels[n], icons[n]);
+ *         ccui::data_grid_cell_text(ui, sizes[n]);
+ *     }
+ *     const TreeTableEvents events = table.end();
+ */
+inline TreeTableScope tree_table(ContextRef ui, zstring id, const GridColumn* columns,
+                                 int column_count, TreeNode* nodes, int node_count,
+                                 const TreeTableOptions* opts = nullptr) {
+    return TreeTableScope(ui, id, columns, column_count, nodes, node_count, opts);
+}
+
+/* The next visible row's node index, or -1 at the end. */
+inline int tree_table_row(ContextRef ui) { return cui_tree_table_row(ui.get()); }
+inline void tree_table_name(ContextRef ui, zstring label_text, zstring icon_name) {
+    cui_tree_table_name(ui.get(), label_text.c_str(), icon_name.c_str());
+}
+/* The depth of the current row, 0 at the top. */
+inline int tree_table_depth(ContextRef ui) { return cui_tree_table_depth(ui.get()); }
+
+/* Sorts every sibling list in place and returns the new first top level node. */
+inline int tree_sort(TreeNode* nodes, int node_count, int root,
+                     int (*cmp)(void*, int, int), void* user = nullptr) {
+    return cui_tree_sort(nodes, node_count, root, cmp, user);
+}
+
+/* Moves nodes, each with its subtree, before, into or after target, and returns
+ * the new first top level node. `where` is CUI_TREE_DROP_BEFORE, _INSIDE or
+ * _AFTER. */
+inline int tree_move(TreeNode* nodes, int node_count, int root, const int* move, int move_count,
+                     int target, int where) {
+    return cui_tree_move(nodes, node_count, root, move, move_count, target, where);
+}
+
+/* The context menu of tree table `id`, built after its end() every frame. The
+ * scope is active while it is open and `node` holds the node it opened for; a
+ * right click on a row or Shift+F10 opens it, and it closes when its node is
+ * hidden or removed. */
+inline Scope tree_table_menu(ContextRef ui, zstring id, int& node) {
+    return scope_if(cui_tree_table_menu_begin(ui.get(), id.c_str(), &node), ui.get(),
+                    &cui_tree_table_menu_end);
+}
+
 /* ------------------------------------------------------------------------- */
 /* Code and JSON                                                             */
 /* ------------------------------------------------------------------------- */
@@ -935,6 +1083,13 @@ inline int candlestick(ContextRef ui, zstring id, const Candle* candles, int cou
     return cui_candlestick_ex(ui.get(), id.c_str(), candles, count, opts);
 }
 
+/* A stacked usage bar whose parts differ in color and in dot density, so it
+ * still reads in grayscale. Returns the part shown, or -1. */
+inline int pattern_meter(ContextRef ui, zstring id, const MeterPart* parts, int count,
+                         const PatternMeterOptions* opts = nullptr) {
+    return cui_pattern_meter_ex(ui.get(), id.c_str(), parts, count, opts);
+}
+
 /* ------------------------------------------------------------------------- */
 /* Instruments                                                               */
 /* ------------------------------------------------------------------------- */
@@ -969,6 +1124,211 @@ inline void readout(ContextRef ui, zstring label_text, zstring value,
  * marquee set. */
 inline void dot_display(ContextRef ui, zstring text, const DotDisplayOptions* opts = nullptr) {
     cui_dot_display_ex(ui.get(), text.c_str(), opts);
+}
+
+/* ------------------------------------------------------------------------- */
+/* Toolbar                                                                   */
+/* ------------------------------------------------------------------------- */
+
+/* A row of compact icon buttons, toggles, separators and small text buttons.
+ * Items that do not fit fold into a "more" menu. ToolbarOptions::style picks
+ * the plain strip, the grouped pill or the floating pill. */
+inline Scope toolbar(ContextRef ui, zstring id, const ToolbarOptions* opts = nullptr) {
+    cui_toolbar_begin(ui.get(), id.c_str(), opts);
+    return Scope(ui.get(), &cui_toolbar_end);
+}
+
+/* A raised group of items: a well in the grouped style, a separator elsewhere. */
+inline Scope toolbar_group(ContextRef ui) {
+    cui_toolbar_group_begin(ui.get());
+    return Scope(ui.get(), &cui_toolbar_group_end);
+}
+
+/* A compact button. Pass a nullptr icon with ToolOptions::label to show text. */
+inline bool toolbar_button(ContextRef ui, zstring icon_name, const ToolOptions* opts = nullptr) {
+    return cui_toolbar_button_ex(ui.get(), icon_name.c_str(), opts);
+}
+
+inline void toolbar_separator(ContextRef ui) { cui_toolbar_separator(ui.get()); }
+inline void toolbar_spacer(ContextRef ui) { cui_toolbar_spacer(ui.get()); }
+
+/* An inset set of icons of which one is on; Left and Right move the choice. */
+inline bool toolbar_radio(ContextRef ui, zstring id, const char* const* icons, int count,
+                          int& index, const ToolbarRadioOptions* opts = nullptr) {
+    return cui_toolbar_radio_ex(ui.get(), id.c_str(), icons, count, &index, opts);
+}
+
+inline bool toolbar_radio(ContextRef ui, zstring id, std::initializer_list<const char*> icons,
+                          int& index, const ToolbarRadioOptions* opts = nullptr) {
+    return cui_toolbar_radio_ex(ui.get(), id.c_str(), icons.begin(),
+                                static_cast<int>(icons.size()), &index, opts);
+}
+
+/* The main action at the end of a grouped toolbar. */
+inline bool toolbar_primary(ContextRef ui, zstring icon_name, const ToolOptions* opts = nullptr) {
+    return cui_toolbar_primary_ex(ui.get(), icon_name.c_str(), opts);
+}
+
+/* A small picker that steps through its choices on each click ("1x", "2x"). */
+inline bool toolbar_cycle(ContextRef ui, zstring id, const char* const* items, int count,
+                          int& index, const ToolOptions* opts = nullptr) {
+    return cui_toolbar_cycle_ex(ui.get(), id.c_str(), items, count, &index, opts);
+}
+
+inline bool toolbar_cycle(ContextRef ui, zstring id, std::initializer_list<const char*> items,
+                          int& index, const ToolOptions* opts = nullptr) {
+    return cui_toolbar_cycle_ex(ui.get(), id.c_str(), items.begin(),
+                                static_cast<int>(items.size()), &index, opts);
+}
+
+/* The corner mark that says the previous button opens a flyout or a menu. */
+inline void flyout_mark(ContextRef ui) { cui_flyout_mark(ui.get()); }
+
+/* ------------------------------------------------------------------------- */
+/* Creative controls                                                         */
+/* ------------------------------------------------------------------------- */
+
+/* An icon, a label and a tinted fill for one of the tag states, or your own
+ * icon and tone. A removable tag returns true when it is clicked or removed
+ * with the keyboard. */
+inline bool status_tag(ContextRef ui, zstring label_text, cui_tag_status status,
+                       const StatusTagOptions* opts = nullptr) {
+    return cui_status_tag_ex(ui.get(), label_text.c_str(), status, opts);
+}
+
+/* A whole split into two named parts, with a draggable bar between them.
+ * `ratio` is the first part's share, 0..1. */
+inline bool ratio_slider(ContextRef ui, zstring first, zstring second, float& ratio,
+                         const RatioSliderOptions* opts = nullptr) {
+    return cui_ratio_slider_ex(ui.get(), first.c_str(), second.c_str(), &ratio, opts);
+}
+
+/* A slider whose track is the value itself: a hue wheel, a white balance, an
+ * opacity, or your own stops. Returns CUI_WELL_CHANGED / CUI_WELL_ACTION. */
+inline int gradient_slider(ContextRef ui, zstring label_text, float& value, float min, float max,
+                           const GradientSliderOptions* opts = nullptr) {
+    return cui_gradient_slider_ex(ui.get(), label_text.c_str(), &value, min, max, opts);
+}
+
+/* A few discrete stops the thumb snaps and glides between. Returns CUI_WELL_*. */
+inline int step_slider(ContextRef ui, zstring label_text, int& value, int min, int max,
+                       const StepSliderOptions* opts = nullptr) {
+    return cui_step_slider_ex(ui.get(), label_text.c_str(), &value, min, max, opts);
+}
+
+/* A joined row of swatches: a click locks one, and the shuffle recolor the rest
+ * from PaletteStripOptions::seed. Returns CUI_WELL_*. */
+inline int palette_strip(ContextRef ui, zstring label_text, cui_color* colors, bool* locked,
+                         int count, const PaletteStripOptions* opts = nullptr) {
+    return cui_palette_strip_ex(ui.get(), label_text.c_str(), colors, locked, count, opts);
+}
+
+/* Each choice drawn as a rectangle of its own proportions with its ratio. */
+inline bool aspect_picker(ContextRef ui, zstring label_text, int& index,
+                          const AspectPickerOptions* opts = nullptr) {
+    return cui_aspect_picker_ex(ui.get(), label_text.c_str(), &index, opts);
+}
+
+/* A compact segmented choice and the icon button of the action it feeds.
+ * Returns CUI_WELL_*. */
+inline int option_action(ContextRef ui, zstring label_text, const char* const* items, int count,
+                         int& index, zstring icon_name,
+                         const OptionActionOptions* opts = nullptr) {
+    return cui_option_action_ex(ui.get(), label_text.c_str(), items, count, &index,
+                                icon_name.c_str(), opts);
+}
+
+/* A random seed in the monospaced font, with a dice that rolls a new one and a
+ * lock. Returns CUI_WELL_*. */
+inline int seed_field(ContextRef ui, zstring label_text, std::uint32_t& seed, bool& locked,
+                      const SeedFieldOptions* opts = nullptr) {
+    return cui_seed_field_ex(ui.get(), label_text.c_str(), &seed, &locked, opts);
+}
+
+/* ------------------------------------------------------------------------- */
+/* Canvas and bars                                                           */
+/* ------------------------------------------------------------------------- */
+
+/* A floating bar that edits the format of a text selection in place. Returns
+ * CUI_FORMAT_* flags. */
+inline int format_bar(ContextRef ui, zstring id, TextFormat& format,
+                      const FormatBarOptions* opts = nullptr) {
+    return cui_format_bar_ex(ui.get(), id.c_str(), &format, opts);
+}
+
+/* Other people's pointers over the previous component, gliding to each new
+ * position. Positions are points, or canvas points under LiveCursorsOptions.view. */
+inline void live_cursors(ContextRef ui, zstring id, const LiveUser* users, int count,
+                         const LiveCursorsOptions* opts = nullptr) {
+    cui_live_cursors_ex(ui.get(), id.c_str(), users, count, opts);
+}
+
+/* Who is here, as overlapping avatars, with a ring and level bars for whoever
+ * is speaking. */
+inline void presence_pill(ContextRef ui, zstring id, const LiveUser* users, int count,
+                          const PresencePillOptions* opts = nullptr) {
+    cui_presence_pill_ex(ui.get(), id.c_str(), users, count, opts);
+}
+
+/* A ring in someone's color around the previous component. */
+inline void selection_ring(ContextRef ui, cui_color color,
+                           const SelectionRingOptions* opts = nullptr) {
+    cui_selection_ring_ex(ui.get(), color, opts);
+}
+
+/* A floating zoom rail over the previous component that drives a pan and zoom
+ * view. Returns CUI_CANVAS_* flags. */
+inline int canvas_controls(ContextRef ui, zstring id, NodeView& view,
+                           const CanvasControlsOptions* opts = nullptr) {
+    return cui_canvas_controls_ex(ui.get(), id.c_str(), &view, opts);
+}
+
+/* A picture cropped to rounded corners with a status chip, a title and a
+ * caption. A click, Enter or Space returns true. */
+inline bool result_card(ContextRef ui, zstring id, cui_texture image, zstring title,
+                        const ResultCardOptions* opts = nullptr) {
+    return cui_result_card_ex(ui.get(), id.c_str(), image, title.c_str(), opts);
+}
+
+/* A bar that slides up under the previous component while something is
+ * selected. Returns the action picked, CUI_SELECTION_CLEARED or
+ * CUI_SELECTION_NONE. Pass count 0 with SelectionBarOptions::selected to let it
+ * count and clear your flags. */
+inline int selection_bar(ContextRef ui, zstring id, int count, const SelectionAction* actions,
+                         int action_count, const SelectionBarOptions* opts = nullptr) {
+    return cui_selection_bar_ex(ui.get(), id.c_str(), count, actions, action_count, opts);
+}
+
+/* ------------------------------------------------------------------------- */
+/* Voice                                                                     */
+/* ------------------------------------------------------------------------- */
+
+/* A voice drawn as fine dots, 13 rows mirrored around a center line. Without
+ * clip the newest levels scroll in at the right; with clip the whole buffer is
+ * resampled to fit, and with VoiceWaveOptions::progress it also seeks. */
+inline bool voice_wave(ContextRef ui, zstring id, const float* levels, int count,
+                       const VoiceWaveOptions* opts = nullptr) {
+    return cui_voice_wave_ex(ui.get(), id.c_str(), levels, count, opts);
+}
+
+/* Resamples a clip to `columns` levels the way the clip strip does, for keeping
+ * a short waveform with a message. Returns the number written. */
+inline int voice_resample(const float* levels, int count, float* out, int columns) {
+    return cui_voice_resample(levels, count, out, columns);
+}
+
+/* A recorded message in a bubble: play and pause, its waveform as the seek bar,
+ * the times and a speed chip. Returns CUI_PLAYER_* flags. */
+inline int voice_note(ContextRef ui, zstring id, VoiceNote& note,
+                      const VoiceNoteOptions* opts = nullptr) {
+    return cui_voice_note_ex(ui.get(), id.c_str(), &note, opts);
+}
+
+/* A spoken conversation on one timeline: both voices, a state label, the live
+ * transcript and Mute and End. Returns CUI_VOICE_SESSION_* flags. */
+inline int voice_session(ContextRef ui, zstring id, cui_voice_state state, const float* levels,
+                         int count, const VoiceSessionOptions* opts = nullptr) {
+    return cui_voice_session_ex(ui.get(), id.c_str(), state, levels, count, opts);
 }
 
 /* ------------------------------------------------------------------------- */
@@ -1021,7 +1381,8 @@ inline bool control_tile(ContextRef ui, zstring label_text, bool& on,
     return cui_control_tile_ex(ui.get(), label_text.c_str(), &on, opts);
 }
 
-/* Returns the player event bits (CUI_PLAYER_*). */
+/* Returns the player event bits (CUI_PLAYER_*; CUI_PLAYER_SPEED is the voice
+ * note's speed chip). */
 inline int now_playing(ContextRef ui, zstring id, NowPlaying& np,
                        const NowPlayingOptions* opts = nullptr) {
     return cui_now_playing_ex(ui.get(), id.c_str(), &np, opts);
@@ -1041,6 +1402,8 @@ inline bool tab_bar(ContextRef ui, zstring id, const TabBarItem* items, int coun
 /* AI and audio                                                              */
 /* ------------------------------------------------------------------------- */
 
+/* Deprecated by CUI 1.5 in favor of ccui::voice_session, ccui::voice_wave and
+ * the composer's recorder. Kept so existing code builds. */
 inline bool voice_orb(ContextRef ui, zstring id, cui_voice_state state, float level,
                       const VoiceOrbOptions* opts = nullptr) {
     return cui_voice_orb_ex(ui.get(), id.c_str(), state, level, opts);
@@ -1185,6 +1548,14 @@ inline TraceResult trace_view(ContextRef ui, zstring id, TraceTrack* tracks, int
 }
 
 inline void trace_sort(TraceSpan* spans, int count) { cui_trace_sort(spans, count); }
+
+/* Where a span was drawn, in points (empty when it is out of view or in a folded
+ * lane below its top row). `trace` is the view's id: cui_last_id right after the
+ * call. Asked right after the call it answers at this frame's view in the
+ * previous frame's rectangle; after end_frame, where this frame drew it. */
+inline cui_rect trace_span_rect(ContextRef ui, cui_id trace, const TraceSpan& span) {
+    return cui_trace_span_rect(ui.get(), trace, &span);
+}
 
 inline RegexTesterResult regex_tester(ContextRef ui, zstring id, char* pattern,
                                       std::size_t pattern_cap, char* text, std::size_t text_cap,

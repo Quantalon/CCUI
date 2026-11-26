@@ -10,7 +10,7 @@ not wrapped stay available through the C API.
   component families), `<ccui/app.hpp>`, `<ccui/render.hpp>`
 - CMake target: `ccui::ccui`
 - Language: C++17 or newer
-- Version: 1.4.0; CCUI carries CUI's version and needs CUI 1.4 or newer
+- Version: 1.5.0; CCUI carries CUI's version and needs CUI 1.5 or newer
 - Library: still `cui`; CCUI adds no binary
 
 The full design and delivery plan is in [`ccui-plan.md`](../vibe/ccui-plan.md).
@@ -37,7 +37,7 @@ cmake --install build --prefix /your/prefix
 ```
 
 ```cmake
-find_package(cui 1.4 CONFIG REQUIRED)
+find_package(cui 1.5 CONFIG REQUIRED)
 find_package(ccui CONFIG REQUIRED)
 target_link_libraries(my_app PRIVATE ccui::ccui)
 ```
@@ -98,6 +98,29 @@ icon for the window. CUI also lets `cui_app_quit`, `cui_app_set_title` and the o
 `cui_app_*` functions take `NULL` for the running app, which is how a `cui_app_run`
 callback reaches its window when it is not going through `ccui::run`.
 
+Since CUI 1.5 a window can also be maximized, minimized, restored, moved and reopened
+where it was closed. `ccui::App` carries those calls:
+
+```cpp
+ccui::WindowPlacement saved{};
+if (app.placement(saved)) {            // also while maximized or minimized
+    /* write saved.x, saved.y, saved.width, saved.height and saved.state */
+}
+
+cui_app_desc desc{};
+desc.placement = &saved;               // next run: reopen where it was
+desc.placement = nullptr;              // or let the system place it
+app.maximize();                        // a window that opens maximized
+app.restore();
+app.set_position(120, 80);
+app.follow_system_theme(true);         // a Light / Dark / System switcher
+```
+
+`App::window_state()` reads `CUI_WINDOW_NORMAL`, `CUI_WINDOW_MAXIMIZED` or
+`CUI_WINDOW_MINIMIZED`; on X11 the window manager carries a request out a few frames
+later. Nothing happens where the window manager or the platform cannot do it (a
+fixed-size window, Wayland placement).
+
 Because it drives the loop itself, `ccui::run` does not install CUI's live-resize
 callback: while the user drags a window edge (the modal resize loop on Windows
 and macOS) the last frame is re-presented, and the UI is rebuilt at the new size
@@ -139,9 +162,9 @@ glyphs, sheets, timeline), `music` (painted cover art, transport bar),
 `finance` (painted card, charts), `dashboard` (sidebar, KPIs, charts, table),
 `assistant` (chat, reasoning, tool calls, sources), `caffeine` (dot-matrix chart
 with annotations, event track, readouts and a dot-matrix display) and `gallery`
-(27 pages that cover most of CUI: actions, inputs, pickers, capture, disclosure,
-data grid, code, media, planning, charts, instruments, motion, AI, audio, files
-and developer tools).
+(30 pages that cover most of CUI: actions, inputs, pickers, capture, disclosure,
+data grid, code, media, planning, charts, instruments, creative controls, the
+canvas and bars family, voice, motion, AI, audio, files and developer tools).
 
 The gallery keeps the three-file layout of its C original: `gallery.cpp` (the
 window), `gallery_ui.cpp` (the core component pages, sidebar and overlays) and
@@ -158,6 +181,7 @@ headlessly in CTest.
 | `cui_app*` | `ccui::App` | Owns its context; `app.ui()` borrows |
 | `cui_sw_renderer*` | `ccui::SwRenderer` | Must outlive the context |
 | `cui_gl_renderer*` | `ccui::GlRenderer` | Destroy while the GL context is current |
+| `cui_gpu_renderer*` | `ccui::GpuRenderer` | One per platform, in builds with `CUI_D3D12`, `CUI_VULKAN` or `CUI_METAL` |
 | `cui_texture` | `ccui::Texture` | Context must outlive the texture |
 | `cui_draw_data*` | `ccui::DrawDataView` | Valid from `end_frame` to the next `begin_frame` |
 
@@ -283,12 +307,61 @@ const float width = ccui::viewport_size(ui).x;
 if (!ccui::wants_keyboard(ui) && ccui::shortcut(ui, CUI_MOD_PRIMARY, CUI_KEY_K)) open = true;
 if (ccui::key_pressed(ui, CUI_KEY_SPACE)) toggle_playback();
 ccui::request_redraw(ui);                       // keep an animation running
+ccui::request_wakeup(ui, 1.0f / 30.0f);         // an app that sleeps between frames
 if (dark) ccui::set_theme(ui, CUI_THEME_DARK);
 ccui::theme(ui)->font_scale = 1.1f;             // edit the live theme
 ```
 
 `ccui::clip(ui, rect)` is a scope that clips child drawing; `ccui::time(ui)` is
 the seconds since the context was created.
+
+CUI 1.5's frame helpers are wrapped too:
+
+```cpp
+ccui::set_clipboard_text(ui, "a path");         // menu or status bar items
+const char* pasted = ccui::get_clipboard_text(ui);
+ccui::set_cursor(ui, CUI_CURSOR_HAND);          // the last request in a frame wins
+ccui::scroll_reveal(ui, "list", row_id);        // keep a row in view, the least move
+
+if (ccui::touch_count(ui) > 0 && ccui::touch_pressed(ui, 0)) {
+    const cui_vec2 at = ccui::touch_pos(ui, 0);
+    /* ... */
+}
+```
+
+The frame arena holds temporary data a deferred canvas paint callback reads after
+the caller's stack frame is gone, and it is freed at the next `begin_frame`:
+
+```cpp
+char* copy = ccui::frame_strdup(ui, some_view);     // a copy in the arena
+int* numbers = ccui::frame_alloc<int>(ui, 16);      // 16 zeroed ints
+```
+
+Keyboard focus is reachable for a canvas that asked for component input, and a
+focus scope restricts Tab to one pane of a workspace:
+
+```cpp
+{
+    [[maybe_unused]] auto pane = ccui::focus_scope(ui, ccui::make_id(ui, "editor"), true);
+    /* widgets here are the tab order; other panes stay clickable */
+}
+ccui::request_component_focus(ui, canvas_id);
+if (ccui::component_has_input(ui, canvas_id)) { /* it may take input now */ }
+```
+
+For an app that routes input itself, `ccui::set_input_hook` filters every event
+before CUI's handling and `ccui::dispatch_input` sends one captured key, text or
+focus event through a route callback first:
+
+```cpp
+bool route(cui_ctx*, void* user, const cui_input_event* event) {
+    /* return true to consume it */
+    return false;
+}
+ccui::set_input_hook(ui, [](cui_ctx* ctx, const cui_input_event* event, void* user) {
+    return route(ctx, user, event);
+}, nullptr);
+```
 
 ## Wrapped components
 
@@ -297,14 +370,21 @@ the seconds since the context was created.
 Layout and identity:
 
 `box`, `row`, `column`, `card`, `scroll`, `split`, `split_next`, `spacer`,
-`gap`, `separator`, `make_id`, `id_scope`, `disabled_scope`, `clip`.
+`gap`, `separator`, `make_id`, `id_scope`, `disabled_scope`, `focus_scope`,
+`clip`, `scroll_reveal`.
 
 Frame queries and settings:
 
-`viewport_size`, `time`, `delta_time`, `key_pressed`, `key_down`, `shortcut`,
-`key_mods`, `wants_keyboard`, `wants_mouse`, `request_redraw`, `is_disabled`,
-`last_id`, `last_rect`, `color_of`, `theme_mode`, `set_theme`, `accent`,
-`set_accent`, `theme`, `set_reduced_motion`.
+`viewport_size`, `time`, `delta_time`, `key_pressed`, `key_down`,
+`key_action_down`, `shortcut`, `key_mods`, `wants_keyboard`, `wants_mouse`,
+`request_redraw`, `request_wakeup`, `is_disabled`, `last_id`, `last_rect`,
+`color_of`, `theme_mode`, `set_theme`, `accent`, `set_accent`, `theme`,
+`set_reduced_motion`, `set_cursor`, `get_cursor`, `set_clipboard_text`,
+`get_clipboard_text`, `focused_id`, `window_focused`, `focus_visible`,
+`request_component_focus`, `component_has_input`, `set_input_hook`,
+`dispatch_input`, `input_repeated`, `frame_alloc`, `frame_strdup`, `touch_count`,
+`touch_down`, `touch_pressed`, `touch_released`, `touch_pos`, `input_touch`,
+`input_touch_move`, `input_touch_cancel`.
 
 Text and actions:
 
@@ -326,10 +406,11 @@ Overlays and feedback:
 
 `dialog`, `sheet`, `menu`, `context_menu`, `popover`, `popover_open`,
 `popover_close`, `popover_toggle`, `popover_is_open`, `accordion`, `tree`,
-`menu_item`, `menu_separator`, `menu_label`, `tooltip`, `dialog_footer`,
-`user_menu`, `toast`, `toast_action_clicked`, `toast_dismiss`, `alert`,
-`progress`, `progress_ring`, `spinner`, `skeleton`, `badge`, `avatar`,
-`avatar_group`, `empty_state`, `number_roll`, `copy_button`, `timeline_item`.
+`veil`, `menu_item`, `menu_separator`, `menu_label`, `tooltip`,
+`dialog_footer`, `user_menu`, `toast`, `toast_action_clicked`, `toast_dismiss`,
+`alert`, `progress`, `progress_ring`, `spinner`, `status_spinner`, `skeleton`,
+`skeleton_group`, `badge`, `avatar`, `avatar_group`, `empty_state`,
+`number_roll`, `copy_button`, `timeline_item`.
 
 Data and images:
 
@@ -346,8 +427,8 @@ AI and conversation (CUI's AI components, declared in `<cui/cui.h>`):
 `<ccui/components.hpp>` wraps the rest of the gallery's component set. It
 includes `<ccui/widgets.hpp>`, so one include is enough when an app uses both.
 
-- Layout extras: `scroll_to`, `canvas`, `virtual_list`, `reorder`,
-  `reorder_item`, `tree_cell`.
+- Layout extras: `scroll_to`, `canvas` (with `CanvasOptions`), `wheel_region`,
+  `wheel_take`, `virtual_list`, `reorder`, `reorder_item`, `tree_cell`.
 - Actions and small components: `metric`, `meter`, `gauge`, `button_group`,
   `hold_button`, `split_button`, `toggle_group`, `confirm_button`,
   `status_button`, `reactions`, `theme_switcher`, `theme_toggle`, `speed_dial`,
@@ -358,27 +439,54 @@ includes `<ccui/widgets.hpp>`, so one include is enough when an app uses both.
   `shortcut_recorder`, `emoji_picker`, `multi_select`, `date_range_picker`,
   `range_calendar`, `time_picker`, `wheel_picker`, `time_dial`, `ruler_slider`,
   `histogram_slider`.
+- Creative controls: `status_tag`, `ratio_slider`, `gradient_slider`,
+  `step_slider`, `palette_strip`, `aspect_picker`, `option_action`,
+  `seed_field`, with `StatusTagOptions`, `RatioSliderOptions`,
+  `GradientSliderOptions`, `StepSliderOptions`, `PaletteStripOptions`,
+  `AspectPickerOptions`, `OptionActionOptions`, `SeedFieldOptions`, the `Aspect`
+  and `TagStatus` aliases and the `CUI_WELL_CHANGED` / `CUI_WELL_ACTION` flags.
+- Toolbar: `toolbar`, `toolbar_group`, `toolbar_button`, `toolbar_separator`,
+  `toolbar_spacer`, `toolbar_radio`, `toolbar_primary`, `toolbar_cycle` and
+  `flyout_mark`, with `ToolbarOptions` (`CUI_TOOLBAR_PLAIN`, `_GROUPED`,
+  `_FLOATING`), `ToolOptions` (the tone and the flyout corner mark) and
+  `ToolbarRadioOptions`.
+- Canvas and bars: `format_bar`, `live_cursors`, `presence_pill`,
+  `selection_ring`, `canvas_controls`, `result_card`, `selection_bar`, with
+  `TextFormat`, `TextStyle`, `LiveUser`, `CanvasToggle`, `SelectionAction`, the
+  `NodeView` alias and the `CUI_FORMAT_*`, `CUI_CANVAS_*` and
+  `CUI_SELECTION_*` flags.
+- Voice: `voice_wave`, `voice_resample`, `voice_note`, `voice_session`, with
+  `VoiceWaveOptions`, `VoiceNote`, `VoiceNoteOptions`, `VoiceSessionOptions` and
+  the `VoiceOwner` alias. `CUI_VOICE_SILENT` is a gap in a voice, and
+  `CUI_VOICE_MUTED` a session state. `voice_orb` is deprecated by CUI in favor
+  of these.
 - Capture: `dropzone`, `dropped_file`, `avatar_upload`, `signature_pad`.
 - Disclosure: `banner`, `hover_card`, `confirm_popover`, `expandable_text`,
   `expandable_card`, `countdown`, `checklist`, `toc`, `toc_anchor`.
 - Data: `filter_bar`, `data_grid`, `data_grid_row`, `data_grid_cell`,
-  `data_grid_cell_text`, `data_grid_cell_edit`, `data_grid_edit`, `code_block`,
-  `json_view`.
+  `data_grid_cell_text`, `data_grid_cell_edit`, `data_grid_edit`,
+  `tree_table` (a `TreeTableScope` whose `end()` returns `TreeTableEvents`),
+  `tree_table_row`, `tree_table_name`, `tree_table_depth`, `tree_table_menu`,
+  `tree_sort`, `tree_move`, `code_block`, `json_view`.
 - Conversation and media: `comment`, `presence`, `counter`, `ticker`,
   `carousel`, `carousel_slide`, `image_viewer`, `cropper`, `image_compare`,
   `card_stack`, `card_stack_item`.
 - Planning: `kanban`, `kanban_column`, `kanban_card`, `week_calendar`,
-  `month_calendar`, `gantt`.
+  `month_calendar`, `gantt` (with the `GanttState` alias for
+  `cui_gantt_task.state`).
 - Charts: `line_chart`, `bar_chart`, `donut_chart`, `sparkline`, `heatmap`,
   `calendar_heatmap`, `treemap`, `radar_chart`, `funnel`, `sankey`, `waffle`,
-  `split_bar`, `bar_list`, `activity_rings`, `scatter_chart`, `radial_gauge`,
-  `candlestick`.
+  `split_bar`, `bar_list`, `activity_rings`, `scatter_chart`, `radial_gauge`
+  (with the `GaugeStyle` alias), `candlestick`, `pattern_meter`.
+  `ChartOptions` carries CUI 1.5's `dither`, `x_min` and `x_max`, and
+  `ChartAnnotation` its per-annotation `color`.
 - Instruments: `dot_chart`, `event_track`, `readout`, `dot_display`, with the
   `ChartAnnotation`, `DotSeries`, `DotChartOptions`, `DotChartResult`,
   `EventTrackOptions`, `EventTrackResult`, `ReadoutOptions` and
   `DotDisplayOptions` aliases. Line and bar charts take the same
   `ChartAnnotation` array in `ChartOptions`, and `CUI_AXIS_HOURS` labels an axis
-  as times of day.
+  as times of day. `AxisLabel` (`cui_axis_label_fn`) writes labels a format
+  string cannot describe, such as month names.
 - Motion and desktop: `shimmer_text`, `text_reveal`, `word_rotate`,
   `gradient_text`, `loader`, `spotlight`, `dock`, `dock_item`,
   `dock_separator`, `control_tile`, `now_playing`, `waveform`, `tab_bar`.
@@ -387,9 +495,10 @@ includes `<ccui/widgets.hpp>`, so one include is enough when an app uses both.
   `terminal_init`, `terminal_write`, `terminal_printf`, `terminal_clear`.
 - Developer tools: `kv_editor`, `problems`, `pipeline`, `query_builder`,
   `query_text`, `schedule_picker`, `keymap`, `commit_graph`, `graph_view`,
-  `waterfall`, `trace_view`, `trace_sort`, `regex_tester`, `test_explorer`,
-  `stack_trace`, `request_bar`, `response_status`, `uptime`,
-  `time_histogram`, `coverage`, `blame`, `feature_flags`, `api_explorer`.
+  `waterfall`, `trace_view`, `trace_sort`, `trace_span_rect`, `regex_tester`,
+  `test_explorer`, `stack_trace`, `request_bar`, `response_status`, `uptime`,
+  `time_histogram`, `coverage`, `blame`, `feature_flags`, `api_explorer`, with
+  the `TraceLink` alias for `cui_trace_opts.links`.
 - Small helpers: `accent_name`, `date_today`, `date_from_days`,
   `date_to_days`, `url_params`, `url_set_params`.
 
@@ -423,10 +532,10 @@ for (int i = 0; i < 5; ++i) {
 if (reorder.end()) save_order();  // true when the user moved a row
 ```
 
-`data_grid`, `reorder`, `swipe_item`, `card_stack` and `kanban` have such a
-guard. A conditional `Scope`, such as `dialog`, `menu`, `tree` or `table`, goes
-in the `if` initializer so that it closes at the end of the statement, exactly
-like CUI's `CUI__SCOPE_IF`:
+`data_grid`, `tree_table`, `reorder`, `swipe_item`, `card_stack` and `kanban`
+have such a guard. A conditional `Scope`, such as `dialog`, `menu`, `tree`,
+`table`, `tree_table_menu` or `veil`, goes in the `if` initializer so that it
+closes at the end of the statement, exactly like CUI's `CUI__SCOPE_IF`:
 
 ```cpp
 if (auto menu = ccui::menu(ui, "Options", options)) {
@@ -436,6 +545,31 @@ if (auto menu = ccui::menu(ui, "Options", options)) {
 
 Declaring the scope before the `if` would keep it open to the end of the
 enclosing block and nest the components that follow.
+
+`tree_table` is the data grid over a node array. Its drag and drop, its context
+menu and the relinking are all in the wrapper:
+
+```cpp
+ccui::TreeTableOptions opts{};
+opts.root = root;
+opts.guides = true;
+opts.draggable = true;
+
+auto table = ccui::tree_table(ui, "files", columns, 3, nodes, node_count, &opts);
+for (int n; (n = ccui::tree_table_row(ui)) >= 0;) {
+    ccui::tree_table_name(ui, labels[n], icons[n]);   // the first column
+    ccui::data_grid_cell_text(ui, sizes[n]);          // the others
+}
+const ccui::TreeTableEvents events = table.end();
+if (events.drop_count > 0)
+    root = ccui::tree_move(nodes, node_count, root, events.dropped, events.drop_count,
+                           events.drop_target, events.drop_where);
+
+int menu_node = -1;
+if (auto menu = ccui::tree_table_menu(ui, "files", menu_node)) {
+    if (ccui::menu_item(ui, "Rename")) rename(menu_node);
+}                                 // cui_tree_table_menu_end runs here
+```
 
 The instruments are plain calls. The event track edits an array you keep, so its
 count goes in by reference; the dot chart returns where a click landed:
@@ -470,9 +604,9 @@ ccui::event_track(ui, "cups", cups, cup_count, 8, 6.0, 30.0, &track);
 
 Not wrapped: the draw calls (`cui_draw_*`; `ccui::canvas` takes the paint
 callback), the code editor, diff and markdown views, the node editor, the
-dockspace and inspector, doc tabs, toolbar and status bar, the log and hex
-views, the flame graph, the curve, gradient and timeline editors and the tree
-table. They stay available through the C API:
+dockspace and inspector, doc tabs, the status bar, the log and hex views, the
+flame graph, the curve, gradient and timeline editors. They stay available
+through the C API:
 
 ```cpp
 cui_code_editor_opts opts{};
@@ -480,8 +614,155 @@ opts.height = 320.0f;
 cui_code_editor_ex(ui.get(), "source", buffer, sizeof buffer, &opts);
 ```
 
-`Context::get()` is the escape hatch. Wrapping every one of CUI's 190 components
-would duplicate its docs and tests; CCUI grows where C++ users need it.
+`Context::get()` is the escape hatch. Wrapping every one of CUI's two hundred
+components would duplicate its docs and tests; CCUI grows where C++ users need
+it.
+
+## Dither components
+
+CUI 1.5 draws several components in dots on an 8x8 ordered dither: the same in
+every renderer, and never blended, so the fills stay crisp. CCUI wraps all of
+them, and the option fields that switch them on keep their C names:
+
+```cpp
+ccui::ProgressOptions bar{};
+bar.label = "Exporting";
+bar.show_value = true;
+bar.dither = true;                       // dots that thin out past the fill
+ccui::progress(ui, 0.42f, &bar);
+
+ccui::SpinnerOptions comet{};
+comet.style = CUI_SPINNER_COMET;         // the ring, radius 14, in a button
+ccui::spinner(ui, 14, &comet);
+
+{
+    ccui::SkeletonGroupOptions group{};
+    group.dither = true;
+    [[maybe_unused]] auto placeholders = ccui::skeleton_group(ui, group);
+    ccui::skeleton(ui, CUI_FILL, 88);
+    ccui::skeleton(ui, CUI_PCT(60), 12);
+}                                        // one shine over all of them
+
+ccui::ChartOptions chart{};
+chart.dither = true;
+chart.stacked = true;
+ccui::line_chart(ui, "requests", series, 2, &chart);
+```
+
+`ccui::pattern_meter` is the dotted usage bar with a legend of densities, and
+`ccui::status_spinner` resolves a busy status into a check or a cross:
+
+```cpp
+static const ccui::MeterPart parts[] = {{"Photos", 81}, {"Video", 58}};
+ccui::PatternMeterOptions meter{};
+meter.total = 256;
+meter.unit = "GB";
+ccui::pattern_meter(ui, "storage", parts, 2, &meter);
+
+ccui::status_spinner(ui, "save", saving ? CUI_STATUS_BUSY : ok ? CUI_STATUS_SUCCESS
+                                                               : CUI_STATUS_ERROR);
+```
+
+`ccui::veil` covers what is built inside it with moving dots and dissolves on a
+click. The reveal flag is yours, and passing `changed` reports the frame a click
+or a key flipped it:
+
+```cpp
+bool revealed = false;
+{
+    ccui::VeilOptions veil{};
+    veil.label = "Sensitive image";
+    veil.hint = "Click to show";
+    veil.toggle = true;
+    [[maybe_unused]] auto cover = ccui::veil(ui, "photo", revealed, veil);
+    ccui::image(ui, thumbnail);
+}                                        // cui_veil_end runs here
+```
+
+## Window state, toolbars and the canvas
+
+`ccui::App` wraps CUI 1.5's window calls (see *First window* above), the grouped
+and floating toolbar styles are `ToolbarOptions::style`, and the bars that float
+over a canvas are their own components:
+
+```cpp
+{
+    ccui::ToolbarOptions bar{};
+    bar.style = CUI_TOOLBAR_GROUPED;
+    [[maybe_unused]] auto tools = ccui::toolbar(ui, "tools", &bar);
+    {
+        [[maybe_unused]] auto group = ccui::toolbar_group(ui);
+        ccui::ToolOptions undo{};
+        undo.tooltip = "Undo";
+        ccui::toolbar_button(ui, CUI_ICON_UNDO_2, &undo);
+    }
+    ccui::ToolOptions generate{};
+    generate.tooltip = "Generate";
+    ccui::toolbar_primary(ui, CUI_ICON_SPARKLES, &generate);
+}
+
+ccui::NodeView view{};                    // pan and zoom, shared with a node editor
+ccui::CanvasControlsOptions zoom{};
+zoom.no_fit = true;
+if (ccui::canvas_controls(ui, "zoom", view, &zoom) & CUI_CANVAS_ZOOMED) { /* ... */ }
+
+ccui::LiveUser people[2] = {{"Paul", {}, CUI_TONE_WARNING, 40.0f, 60.0f},
+                            {"Kate", {}, CUI_TONE_INFO, 180.0f, 90.0f}};
+ccui::live_cursors(ui, "cursors", people, 2);   // the last 2 fields are x and y
+```
+
+`ccui::format_bar` edits one `ccui::TextFormat` and returns `CUI_FORMAT_*`
+flags, `ccui::result_card` shows a picture with its status and caption, and
+`ccui::selection_bar` slides up under a list with the actions you pass.
+
+## Voice
+
+CUI 1.5 replaced the voice orb with a family built on one dot waveform. CCUI
+wraps it; the app still owns the audio:
+
+```cpp
+float levels[600];                        // the levels you measured, newest last
+ccui::VoiceWaveOptions wave{};
+ccui::voice_wave(ui, "mic", levels, count, &wave);
+
+ccui::VoiceNote note{};
+note.levels = stored;
+note.count = stored_count;
+note.duration = 9.0f;
+note.speed = 1.0f;
+ccui::voice_note(ui, "note", note);       // moves note.position when the user seeks
+
+ccui::VoiceSessionOptions session{};
+session.owners = owners;                  // CUI_VOICE_YOU or CUI_VOICE_REPLY per level
+session.transcript = spoken;
+session.muted = &muted;
+ccui::voice_session(ui, "call", CUI_VOICE_LISTENING, levels, count, &session);
+```
+
+`ccui::voice_resample` keeps a short waveform with a message, and the chat
+composer records with `ComposerOptions::mic` and `recording`. `voice_orb` still
+builds, as CUI keeps it for existing code.
+
+## Renderers
+
+`ccui::SwRenderer` and `ccui::GlRenderer` are the renderers every CUI build has.
+In a build with `CUI_D3D12`, `CUI_VULKAN` or `CUI_METAL` there is also
+`ccui::GpuRenderer`, one per platform, which draws the same draw data into the
+window's own swapchain:
+
+```cpp
+#include <ccui/render.hpp>
+
+#if CCUI_HAS_GPU_RENDERER
+auto gpu = ccui::GpuRenderer::try_create(native_window, true);
+if (gpu) { /* use gpu->iface() as the context's renderer */ }
+#endif
+```
+
+`CCUI_HAS_GPU_RENDERER` is `0` in a build without one, so the code that uses it
+compiles away instead of failing to link. `Texture::update` writes a rectangle of
+an existing RGBA8 texture in place, for live video, a camera preview or a
+dynamic bitmap.
 
 ## Naming differences
 

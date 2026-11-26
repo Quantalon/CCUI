@@ -17,6 +17,8 @@
 namespace ccui {
 
 using FileDialogOptions = cui_file_dialog_opts;
+using WindowPlacement = cui_window_placement;
+using WindowState = cui_window_state;
 
 /* Owns a cui_app. The context inside is borrowed through ui(). */
 class App {
@@ -62,6 +64,64 @@ public:
     void quit() noexcept {
         if (app_) cui_app_quit(app_);
     }
+
+    void set_title(zstring title) {
+        if (app_) cui_app_set_title(app_, title.c_str());
+    }
+
+    /* The window's size in logical points, the same units as cui_app_desc. */
+    void set_size(int width, int height) {
+        if (app_) cui_app_set_size(app_, width, height);
+    }
+    cui_vec2 size() const noexcept {
+        return app_ ? cui_app_size(app_) : cui_vec2{0.0f, 0.0f};
+    }
+
+    /* As the title bar's buttons do. maximize also works on the first frame of a
+     * cui_app_run callback; with App::frame() it is fine right after creation. */
+    void maximize() noexcept {
+        if (app_) cui_app_maximize(app_);
+    }
+    void minimize() noexcept {
+        if (app_) cui_app_minimize(app_);
+    }
+    /* Undoes a maximize or a minimize. */
+    void restore() noexcept {
+        if (app_) cui_app_restore(app_);
+    }
+
+    /* Normal, maximized or minimized, as the system reports it now. On X11 the
+     * window manager applies a request a few frames later. */
+    WindowState window_state() const noexcept {
+        return app_ ? cui_app_window_state(app_) : CUI_WINDOW_NORMAL;
+    }
+
+    /* Moves the top-left corner of the window's content, in desktop coordinates. */
+    void set_position(int x, int y) noexcept {
+        if (app_) cui_app_set_position(app_, x, y);
+    }
+
+    /* The normal size and place, and whether the window is or comes back
+     * maximized, also while it is maximized or minimized: what an app saves when
+     * it closes and hands back as cui_app_desc.placement to reopen there. */
+    bool placement(WindowPlacement& out) const noexcept {
+        return app_ && cui_app_placement(app_, &out);
+    }
+
+    /* Starts or stops following the OS light/dark setting, for a Light / Dark /
+     * System switcher. Stopping keeps the current theme. */
+    void follow_system_theme(bool follow) noexcept {
+        if (app_) cui_app_follow_system_theme(app_, follow);
+    }
+
+    /* True when the software renderer is drawing. */
+    bool is_software() const noexcept { return app_ && cui_app_is_software(app_); }
+
+    /* "win32", "cocoa", "x11", "wayland", "sdl2" or "glfw". */
+    const char* backend() const noexcept { return app_ ? cui_app_backend(app_) : ""; }
+
+    /* HWND, NSWindow*, X11 Window (cast to uintptr_t), SDL_Window* or GLFWwindow*. */
+    void* native_window() const noexcept { return app_ ? cui_app_native_window(app_) : nullptr; }
 
     /* A blocking native file dialog. Writes the chosen UTF-8 path to out. */
     bool file_dialog(const cui_file_dialog_opts& opts, char* out, std::size_t cap) const noexcept {

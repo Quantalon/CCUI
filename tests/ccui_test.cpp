@@ -1,6 +1,7 @@
 /*
  * CCUI tests: ownership, scopes, strings, state, textures and byte-identical
- * parity with the raw C API, including the CUI 1.4 instruments.
+ * parity with the raw C API, including the CUI 1.4 instruments and the CUI 1.5
+ * dither components, plus a build of every component wrapper CUI 1.5 added.
  */
 #include <ccui/ccui.hpp>
 #include <ccui/components.hpp>
@@ -169,11 +170,110 @@ void instrument_scene_ccui(ccui::ContextRef ui) {
     ccui::dot_display(ui, "LAST CUP BY 10:45", &display);
 }
 
+/* The CUI 1.5 dither components, built through the raw C API and through CCUI.
+ * With dt 0 and the frame clock at 0 both sides draw the same still frame. */
+const float kDitherOne[8] = {12, 18, 14, 22, 26, 19, 24, 28};
+const float kDitherTwo[8] = {8, 10, 12, 13, 15, 12, 14, 16};
+const char* const kDitherLabels[8] = {"A", "B", "C", "D", "E", "F", "G", "H"};
+const cui_color kNoColor = {0, 0, 0, 0};
+
+void dither_scene_c(cui_ctx* ui) {
+    cui_progress_opts bar{};
+    bar.label = "Exporting clip.mp4";
+    bar.show_value = true;
+    bar.dither = true;
+    cui_progress_ex(ui, 0.62f, &bar);
+
+    const cui_meter_part parts[3] = {{"Photos", 70, kNoColor, 0},
+                                     {"Video", 40, kNoColor, 0},
+                                     {"Docs", 20, kNoColor, 0}};
+    cui_pattern_meter_opts meter{};
+    meter.total = 160;
+    meter.label = "Storage";
+    meter.unit = "GB";
+    (void)cui_pattern_meter_ex(ui, "storage", parts, 3, &meter);
+
+    cui_spinner_opts comet{};
+    comet.style = CUI_SPINNER_COMET;
+    cui_spinner_ex(ui, 32, &comet);
+    cui_spinner_opts radar{};
+    radar.style = CUI_SPINNER_RADAR;
+    cui_spinner_ex(ui, 32, &radar);
+
+    cui_skeleton_group_opts group{};
+    group.dither = true;
+    group.gap = 8;
+    cui_skeleton_group_begin_ex(ui, &group);
+    cui_skeleton(ui, CUI_FILL, 10);
+    cui_skeleton(ui, CUI_PCT(60), 10);
+    cui_skeleton_group_end(ui);
+
+    cui_status_spinner_opts status{};
+    status.size = 20;
+    (void)cui_status_spinner_ex(ui, "save", CUI_STATUS_SUCCESS, &status);
+
+    const cui_series series[2] = {{"One", kDitherOne, 8, kNoColor},
+                                  {"Two", kDitherTwo, 8, kNoColor}};
+    cui_chart_opts chart{};
+    chart.labels = kDitherLabels;
+    chart.label_count = 8;
+    chart.dither = true;
+    chart.stacked = true;
+    chart.height = 120;
+    cui_line_chart_ex(ui, "dither-area", series, 2, &chart);
+}
+
+void dither_scene_ccui(ccui::ContextRef ui) {
+    ccui::ProgressOptions bar{};
+    bar.label = "Exporting clip.mp4";
+    bar.show_value = true;
+    bar.dither = true;
+    ccui::progress(ui, 0.62f, &bar);
+
+    const ccui::MeterPart parts[3] = {{"Photos", 70, kNoColor, 0},
+                                      {"Video", 40, kNoColor, 0},
+                                      {"Docs", 20, kNoColor, 0}};
+    ccui::PatternMeterOptions meter{};
+    meter.total = 160;
+    meter.label = "Storage";
+    meter.unit = "GB";
+    (void)ccui::pattern_meter(ui, "storage", parts, 3, &meter);
+
+    ccui::SpinnerOptions comet{};
+    comet.style = CUI_SPINNER_COMET;
+    ccui::spinner(ui, 32, &comet);
+    ccui::SpinnerOptions radar{};
+    radar.style = CUI_SPINNER_RADAR;
+    ccui::spinner(ui, 32, &radar);
+
+    ccui::SkeletonGroupOptions group{};
+    group.dither = true;
+    group.gap = 8;
+    {
+        auto skeleton_scope = ccui::skeleton_group(ui, group);
+        ccui::skeleton(ui, CUI_FILL, 10);
+        ccui::skeleton(ui, CUI_PCT(60), 10);
+    }
+
+    ccui::StatusSpinnerOptions status{};
+    status.size = 20;
+    (void)ccui::status_spinner(ui, "save", CUI_STATUS_SUCCESS, &status);
+
+    const ccui::Series series[2] = {{"One", kDitherOne, 8, kNoColor},
+                                    {"Two", kDitherTwo, 8, kNoColor}};
+    ccui::ChartOptions chart{};
+    chart.labels = kDitherLabels;
+    chart.label_count = 8;
+    chart.dither = true;
+    chart.stacked = true;
+    chart.height = 120;
+    ccui::line_chart(ui, "dither-area", series, 2, &chart);
+}
+
 template <class Scene>
 std::vector<unsigned char> render_scene(ccui::Context& ui, ccui::SwRenderer& renderer,
                                         Scene&& scene, int width = kWidth,
-                                        int height = kHeight) {
-    cui_set_viewport(ui.get(), static_cast<float>(width), static_cast<float>(height), 1.0f);
+                                        int height = kHeight) {    cui_set_viewport(ui.get(), static_cast<float>(width), static_cast<float>(height), 1.0f);
     cui_begin_frame(ui.get(), 0.0f);
     scene(ui.ref());
     cui_end_frame(ui.get());
@@ -405,9 +505,357 @@ void test_instruments_parity() {
     }
 }
 
+void test_dither_parity() {
+    ccui::SwRenderer sw_c;
+    ccui::SwRenderer sw_ccui;
+    sw_c.set_threads(1);
+    sw_ccui.set_threads(1);
+
+    cui_ctx_desc desc_c{};
+    desc_c.renderer = sw_c.iface();
+    cui_ctx_desc desc_ccui{};
+    desc_ccui.renderer = sw_ccui.iface();
+
+    auto maybe_c = ccui::Context::try_create(desc_c);
+    auto maybe_ccui = ccui::Context::try_create(desc_ccui);
+    CHECK(maybe_c.has_value());
+    CHECK(maybe_ccui.has_value());
+    if (!maybe_c || !maybe_ccui) return;
+
+    ccui::Context ui_c = std::move(*maybe_c);
+    ccui::Context ui_ccui = std::move(*maybe_ccui);
+
+    constexpr int width = 440;
+    constexpr int height = 520;
+
+    const auto raw = render_scene(
+        ui_c, sw_c, [](ccui::ContextRef ui) { dither_scene_c(ui.get()); }, width, height);
+    const auto wrapped = render_scene(
+        ui_ccui, sw_ccui, [](ccui::ContextRef ui) { dither_scene_ccui(ui); }, width, height);
+
+    CHECK(raw.size() == wrapped.size());
+    CHECK(!raw.empty());
+    if (raw.size() == wrapped.size() && !raw.empty()) {
+        const bool same = std::memcmp(raw.data(), wrapped.data(), raw.size()) == 0;
+        CHECK(same);
+        if (!same) {
+            std::size_t first = 0;
+            while (first < raw.size() && raw[first] == wrapped[first]) ++first;
+            std::fprintf(stderr, "first differing dither pixel byte: %zu\n", first);
+        }
+    }
+}
+
+/* Builds every wrapper CUI 1.5 added, so a header that drifts from the C API
+ * stops compiling, and checks the few whose result is observable. */
+void test_cui_15_wrappers() {
+    ccui::SwRenderer sw;
+    sw.set_threads(1);
+    cui_ctx_desc desc{};
+    desc.renderer = sw.iface();
+    auto maybe = ccui::Context::try_create(desc);
+    CHECK(maybe.has_value());
+    if (!maybe) return;
+    ccui::Context ui = std::move(*maybe);
+    ccui::ContextRef ref = ui.ref();
+    cui_set_viewport(ui.get(), 480.0f, 640.0f, 1.0f);
+
+    /* Frame helper functions. */
+    {
+        ccui::Frame frame(ui);
+
+        char* const copy = ccui::frame_strdup(ref, "frame arena");
+        CHECK(copy != nullptr && std::strcmp(copy, "frame arena") == 0);
+        int* const numbers = ccui::frame_alloc<int>(ref, 4);
+        CHECK(numbers != nullptr);
+        if (numbers) CHECK(numbers[0] == 0 && numbers[3] == 0);
+
+        CHECK(ccui::touch_count(ref) == 0);
+        CHECK(!ccui::touch_down(ref));
+        CHECK(!ccui::touch_pressed(ref));
+        CHECK(!ccui::touch_released(ref));
+        (void)ccui::touch_pos(ref);
+        ccui::input_touch(ref, 0, true, 10.0f, 20.0f);
+        ccui::input_touch_move(ref, 0, 12.0f, 22.0f);
+        ccui::input_touch_cancel(ref, 0);
+
+        ccui::set_clipboard_text(ref, "ccui");
+        CHECK(ccui::get_clipboard_text(ref) != nullptr);
+
+        ccui::set_cursor(ref, CUI_CURSOR_HAND);
+        (void)ccui::get_cursor(ref);
+
+        CHECK(!ccui::key_action_down(ref, CUI_KEY_TAB));
+        CHECK(!ccui::input_repeated(ref));
+
+        const cui_id pane = ccui::make_id(ref, "pane");
+        {
+            auto scope = ccui::focus_scope(ref, pane, true);
+            (void)ccui::focused_id(ref);
+        }
+        ccui::request_component_focus(ref, pane);
+        (void)ccui::component_has_input(ref, pane);
+        (void)ccui::focus_visible(ref, pane);
+        (void)ccui::window_focused(ref);
+        ccui::scroll_reveal(ref, "list", pane);
+        ccui::request_wakeup(ref, 0.5f);
+    }
+
+    /* Every component wrapper CUI 1.5 added. */
+    ccui::Frame frame(ui);
+    {
+        ccui::CheckOptions box_opts{};
+        auto page = ccui::column(ui, cui_box{});
+        (void)page;
+
+        bool revealed = false;
+        {
+            ccui::VeilOptions veil_opts{};
+            veil_opts.label = "Sensitive";
+            bool changed = false;
+            auto veil = ccui::veil(ui, "veil", revealed, veil_opts, &changed);
+            ccui::text(ui, "hidden");
+            CHECK(!changed);
+        }
+
+        (void)ccui::status_tag(ui, "Failed", CUI_TAG_FAILED);
+
+        float ratio = 0.5f;
+        ccui::RatioSliderOptions ratio_opts{};
+        ratio_opts.tone = CUI_TONE_INFO;
+        (void)ccui::ratio_slider(ui, "COFFEE", "MILK", ratio, &ratio_opts);
+
+        float hue = 190.0f;
+        ccui::GradientSliderOptions hue_opts{};
+        hue_opts.swatch = true;
+        (void)ccui::gradient_slider(ui, "Hue", hue, 0.0f, 360.0f, &hue_opts);
+
+        int steps = 2;
+        ccui::StepSliderOptions step_opts{};
+        step_opts.tool = CUI_ICON_REFRESH_CW;
+        (void)ccui::step_slider(ui, "Variations", steps, 1, 4, &step_opts);
+
+        cui_color palette[3] = {{200, 30, 40, 255}, {30, 200, 40, 255}, {30, 40, 200, 255}};
+        bool locked[3] = {false, false, false};
+        std::uint32_t seed = 7;
+        ccui::PaletteStripOptions palette_opts{};
+        palette_opts.seed = &seed;
+        (void)ccui::palette_strip(ui, "Palette", palette, locked, 3, &palette_opts);
+
+        int aspect = 1;
+        ccui::AspectPickerOptions aspect_opts{};
+        aspect_opts.custom = true;
+        (void)ccui::aspect_picker(ui, "Aspect ratio", aspect, &aspect_opts);
+
+        static const char* const formats[] = {"png", "jpg", "webp"};
+        int format = 0;
+        ccui::OptionActionOptions action_opts{};
+        action_opts.tooltip = "Download";
+        (void)ccui::option_action(ui, "Save as", formats, 3, format, CUI_ICON_DOWNLOAD,
+                                  &action_opts);
+
+        std::uint32_t random_seed = 1234567890u;
+        bool fixed = false;
+        ccui::SeedFieldOptions seed_opts{};
+        seed_opts.value = "Random each run";
+        (void)ccui::seed_field(ui, "Seed", random_seed, fixed, &seed_opts);
+    }
+
+    {
+        ccui::ToolbarOptions tools{};
+        tools.style = CUI_TOOLBAR_GROUPED;
+        auto bar = ccui::toolbar(ui, "tools", &tools);
+
+        {
+            auto group = ccui::toolbar_group(ui);
+            ccui::ToolOptions undo{};
+            undo.tooltip = "Undo";
+            (void)ccui::toolbar_button(ui, CUI_ICON_UNDO_2, &undo);
+            ccui::toolbar_separator(ui);
+            ccui::toolbar_spacer(ui);
+        }
+
+        int mode = 0;
+        static const char* const modes[] = {CUI_ICON_MOVE, CUI_ICON_TYPE};
+        static const char* const mode_names[] = {"Move", "Text"};
+        ccui::ToolbarRadioOptions radio_opts{};
+        radio_opts.labels = mode_names;
+        (void)ccui::toolbar_radio(ui, "mode", modes, 2, mode, &radio_opts);
+
+        ccui::ToolOptions primary{};
+        primary.tooltip = "Generate";
+        (void)ccui::toolbar_primary(ui, CUI_ICON_SPARKLES, &primary);
+
+        int scale = 0;
+        ccui::ToolOptions cycle{};
+        cycle.tooltip = "Scale";
+        (void)ccui::toolbar_cycle(ui, "scale", {"1x", "2x"}, scale, &cycle);
+
+        ccui::flyout_mark(ui);
+    }
+
+    {
+        ccui::TextFormat format{};
+        format.size = 44.0f;
+        (void)ccui::format_bar(ui, "format", format);
+    }
+
+    {
+        cui_live_user users[2] = {};
+        users[0].name = "Paul";
+        users[0].tone = CUI_TONE_WARNING;
+        users[1].name = "Kate";
+        users[1].tone = CUI_TONE_INFO;
+        ccui::live_cursors(ui, "cursors", users, 2);
+        ccui::presence_pill(ui, "here", users, 2);
+
+        ccui::SelectionRingOptions ring{};
+        ring.name = "Paul";
+        ccui::selection_ring(ui, ccui::color_of(ref, CUI_COLOR_WARNING), &ring);
+
+        ccui::NodeView view = {0.0f, 0.0f, 1.0f};
+        cui_canvas_toggle toggle = {CUI_ICON_EYE, "Grid", nullptr};
+        ccui::CanvasControlsOptions rails{};
+        rails.toggles = &toggle;
+        rails.toggle_count = 1;
+        (void)ccui::canvas_controls(ui, "zoom", view, &rails);
+    }
+
+    {
+        unsigned char pixels[8 * 8 * 4];
+        std::memset(pixels, 0x40, sizeof pixels);
+        ccui::Texture picture(ui, 8, 8, pixels);
+        CHECK(picture);
+        std::memset(pixels, 0x80, sizeof pixels);
+        picture.update(0, 0, 8, 8, pixels);
+        picture.update(2, 2, 4, 4, pixels, 8 * 4);
+
+        ccui::ResultCardOptions card{};
+        card.caption = "Soft gradients";
+        card.badge = "Done";
+        (void)ccui::result_card(ui, "result", picture.get(), "Final result", &card);
+    }
+
+    {
+        static const ccui::SelectionAction actions[] = {
+            {CUI_ICON_MOVE, "Move", CUI_TONE_NEUTRAL},
+            {CUI_ICON_TRASH_2, "Delete", CUI_TONE_DANGER}};
+        bool picked[3] = {true, false, true};
+        ccui::SelectionBarOptions bar{};
+        bar.selected = picked;
+        bar.item_count = 3;
+        (void)ccui::selection_bar(ui, "bulk", 0, actions, 2, &bar);
+    }
+
+    {
+        float waves[16];
+        for (int k = 0; k < 16; ++k) waves[k] = 0.2f + 0.05f * static_cast<float>(k);
+        float resampled[4] = {};
+        CHECK(ccui::voice_resample(waves, 16, resampled, 4) == 4);
+
+        ccui::VoiceWaveOptions wave_opts{};
+        (void)ccui::voice_wave(ui, "wave", waves, 16, &wave_opts);
+
+        float progress = 0.25f;
+        ccui::VoiceWaveOptions clip_opts{};
+        clip_opts.progress = &progress;
+        (void)ccui::voice_wave(ui, "clip", waves, 16, &clip_opts);
+
+        ccui::VoiceNote note{};
+        note.levels = waves;
+        note.count = 16;
+        note.duration = 4.0f;
+        note.speed = 1.0f;
+        ccui::VoiceNoteOptions note_opts{};
+        note_opts.mine = true;
+        (void)ccui::voice_note(ui, "note", note, &note_opts);
+
+        std::uint8_t owners[16] = {};
+        bool muted = false;
+        ccui::VoiceSessionOptions session{};
+        session.owners = owners;
+        session.transcript = "Clear and cool";
+        session.upcoming = " tomorrow";
+        session.speaker = CUI_VOICE_YOU;
+        session.muted = &muted;
+        (void)ccui::voice_session(ui, "call", CUI_VOICE_LISTENING, waves, 16, &session);
+    }
+
+    /* Every wrapper above built something; the draw data is readable once the
+     * frame has ended. */
+    frame.end();
+    CHECK(ccui::draw_data(ui).command_count() > 0);
+
+    /* The tree table guard, the drop relinking and the context menu. */
+    {
+        ccui::Frame tree_frame(ui);
+        ccui::TreeNode nodes[3] = {};
+        nodes[0] = cui_tree_node{-1, 1, -1, CUI_TREE_HAS_CHILDREN | CUI_TREE_OPEN};
+        nodes[1] = cui_tree_node{0, -1, 2, 0};
+        nodes[2] = cui_tree_node{0, -1, -1, 0};
+        int root = 0;
+        int cursor = -1;
+        static const cui_grid_column columns[1] = {
+            {"Name", 200.0f, CUI_TEXT_LEFT, false, false, 0}};
+
+        ccui::TreeTableOptions opts{};
+        opts.root = root;
+        opts.cursor = &cursor;
+        opts.draggable = true;
+        opts.height = CUI_PX(120);
+        {
+            auto table = ccui::tree_table(ui, "tree", columns, 1, nodes, 3, &opts);
+            for (int n; (n = ccui::tree_table_row(ui)) >= 0;) {
+                ccui::tree_table_name(ui, n == 0 ? "src" : n == 1 ? "core.c" : "main.c",
+                                      n == 0 ? CUI_ICON_FOLDER : CUI_ICON_FILE);
+                CHECK(ccui::tree_table_depth(ui) >= 0);
+            }
+            const ccui::TreeTableEvents events = table.end();
+            CHECK(events.drop_count == 0);
+        }
+
+        int menu_node = -1;
+        {
+            auto menu = ccui::tree_table_menu(ui, "tree", menu_node);
+            CHECK(!menu);
+        }
+
+        int moved = 2;
+        root = ccui::tree_move(nodes, 3, root, &moved, 1, 1, CUI_TREE_DROP_BEFORE);
+        CHECK(nodes[2].parent == 0);
+        CHECK(nodes[0].first_child == 2);
+        CHECK(nodes[2].next_sibling == 1);
+        (void)root;
+
+        ccui::tree_sort(nodes, 3, 0,
+                        [](void*, int a, int b) { return a < b ? -1 : a > b ? 1 : 0; });
+    }
+
+    /* The canvas with input options, and the wheel helpers. The result reports
+     * the previous frame's layout, so it takes two frames to have a rectangle. */
+    {
+        const auto paint = [](cui_ctx* ctx, cui_rect rect, void*) {
+            ccui::wheel_region(ccui::ContextRef(ctx), static_cast<cui_id>(0x51u), rect);
+        };
+        ccui::CanvasOptions canvas_opts{};
+        canvas_opts.focusable = true;
+        {
+            ccui::Frame first(ui);
+            (void)ccui::canvas(ui, "canvas", CUI_PX(60), CUI_PX(40), paint, nullptr, 0,
+                               canvas_opts);
+        }
+        ccui::Frame second(ui);
+        const auto result = ccui::canvas(ui, "canvas", CUI_PX(60), CUI_PX(40), paint, nullptr, 0,
+                                         canvas_opts);
+        CHECK(result.rect.w > 0.0f);
+
+        cui_vec2 delta{};
+        (void)ccui::wheel_take(ui, static_cast<cui_id>(0x51u), delta);
+    }
+}
+
 #ifdef CCUI_TEST_APP
-void test_app_compile_only() {
-    cui_app_desc desc{};
+void test_app_compile_only() {    cui_app_desc desc{};
     desc.hidden = true;
     desc.continuous = true;
     desc.renderer = CUI_RENDERER_SOFTWARE;
@@ -435,6 +883,8 @@ int main() {
     test_texture();
     test_c_api_parity();
     test_instruments_parity();
+    test_dither_parity();
+    test_cui_15_wrappers();
 #ifdef CCUI_TEST_APP
     test_app_compile_only();
 #endif

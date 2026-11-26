@@ -176,8 +176,88 @@ private:
     cui_gl_renderer* renderer_ = nullptr;
 };
 
-/* Owns a cui_texture. The context must outlive the texture. */
-class Texture {
+/* cui_gpu_* is only linked in builds that turned on the platform's GPU renderer
+ * (CUI_D3D12, CUI_VULKAN or CUI_METAL), which CUI also defines for its
+ * consumers. */
+#if defined(CUI_D3D12) || defined(CUI_VULKAN) || defined(CUI_METAL)
+#  define CCUI_HAS_GPU_RENDERER 1
+#else
+#  define CCUI_HAS_GPU_RENDERER 0
+#endif
+
+#if CCUI_HAS_GPU_RENDERER
+/* Owns the platform's GPU renderer: Direct3D 12 on Windows, Vulkan on Linux,
+ * Metal on macOS. It draws the same draw data as the OpenGL renderer, with the
+ * same shader, into the window's own swapchain or layer.
+ *
+ * `window` is an HWND, a cui_x11_window* on Linux (kept current and alive by the
+ * app) or an NSWindow* on macOS. Returns nothing when the device or the window
+ * cannot be set up; apps fall back to OpenGL or software drawing. */
+class GpuRenderer {
+public:
+    GpuRenderer() noexcept = default;
+
+    GpuRenderer(void* window, bool vsync) : renderer_(cui_gpu_create(window, vsync)) {
+#if CCUI_HAS_EXCEPTIONS
+        if (!renderer_) throw std::runtime_error("ccui: cui_gpu_create failed");
+#endif
+    }
+
+    ~GpuRenderer() { cui_gpu_destroy(renderer_); }
+
+    GpuRenderer(GpuRenderer&& other) noexcept
+        : renderer_(std::exchange(other.renderer_, nullptr)) {}
+
+    GpuRenderer& operator=(GpuRenderer&& other) noexcept {
+        if (this != &other) {
+            cui_gpu_destroy(renderer_);
+            renderer_ = std::exchange(other.renderer_, nullptr);
+        }
+        return *this;
+    }
+
+    GpuRenderer(const GpuRenderer&) = delete;
+    GpuRenderer& operator=(const GpuRenderer&) = delete;
+
+    /* Never throws: a machine without the backend simply has no renderer. */
+    static std::optional<GpuRenderer> try_create(void* window, bool vsync) {
+        if (auto* renderer = cui_gpu_create(window, vsync)) {
+            GpuRenderer result(no_throw_tag{}, renderer);
+            return result;
+        }
+        return std::nullopt;
+    }
+
+    bool valid() const noexcept { return renderer_ != nullptr; }
+    explicit operator bool() const noexcept { return renderer_ != nullptr; }
+
+    cui_renderer_iface iface() const noexcept { return cui_gpu_iface(renderer_); }
+    cui_gpu_renderer* get() const noexcept { return renderer_; }
+
+    /* Draws and presents. */
+    void render(const cui_draw_data* data) const { cui_gpu_render(renderer_, data); }
+
+    void render(DrawDataView data) const { render(data.get()); }
+
+    /* Draws, reads the frame back into `rgba` (width_px * height_px * 4, top-down)
+     * and presents. */
+    bool render_capture(const cui_draw_data* data, void* rgba) const {
+        return cui_gpu_render_capture(renderer_, data, rgba);
+    }
+
+    bool render_capture(DrawDataView data, void* rgba) const {
+        return render_capture(data.get(), rgba);
+    }
+
+private:
+    struct no_throw_tag {};
+    GpuRenderer(no_throw_tag, cui_gpu_renderer* renderer) noexcept : renderer_(renderer) {}
+
+    cui_gpu_renderer* renderer_ = nullptr;
+};
+#endif /* CCUI_HAS_GPU_RENDERER */
+
+/* Owns a cui_texture. The context must outlive the texture. */class Texture {
 public:
     Texture() noexcept = default;
 
@@ -206,6 +286,13 @@ public:
         texture.ui_ = ui;
         texture.texture_ = cui_image_load(ui.get(), path.c_str(), width, height);
         return texture;
+    }
+
+    /* Replaces a rectangle of an RGBA8 texture in place, for live video, a camera
+     * preview or a dynamic bitmap, and asks for a redraw. `stride` is the byte
+     * distance between source rows, or 0 for tightly packed (w * 4). */
+    void update(int x, int y, int width, int height, const void* rgba, int stride = 0) {
+        if (texture_) cui_image_update(ui_.get(), texture_, x, y, width, height, rgba, stride);
     }
 
     void reset() noexcept {

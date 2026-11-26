@@ -955,6 +955,18 @@ void page_feedback(ccui::ContextRef ui) {
             indexing.indeterminate = true;
             ccui::progress(ui, 0.0f, &indexing);
 
+            ccui::ProgressOptions exporting{};
+            exporting.label = "Exporting clip.mp4";
+            exporting.show_value = true;
+            exporting.dither = true;
+            ccui::progress(ui, 0.42f, &exporting);
+
+            ccui::ProgressOptions syncing{};
+            syncing.label = "Syncing library";
+            syncing.indeterminate = true;
+            syncing.dither = true;
+            ccui::progress(ui, 0.0f, &syncing);
+
             ccui::meter(ui, "Storage", 18.4f, 20, "GB");
 
             cui_box spinners{};
@@ -994,6 +1006,156 @@ void page_feedback(ccui::ContextRef ui) {
             ccui::skeleton(ui, CUI_FILL, 88);
             ccui::skeleton(ui, CUI_PCT(90), 12);
             ccui::skeleton(ui, CUI_PCT(60), 12);
+
+            ccui::SkeletonGroupOptions group{};
+            group.dither = true;
+            group.gap = 10;
+            {
+                auto group_scope = ccui::skeleton_group(ui, group);
+
+                cui_box head{};
+                head.dir = CUI_ROW;
+                head.gap = 12;
+                head.align = CUI_ALIGN_CENTER;
+                head.width = CUI_FILL;
+                {
+                    auto head_scope = ccui::row(ui, head);
+                    ccui::skeleton(ui, CUI_PX(32), 32);
+
+                    cui_box head_lines{};
+                    head_lines.gap = 8;
+                    head_lines.width = CUI_FILL;
+                    {
+                        auto head_lines_scope = ccui::column(ui, head_lines);
+                        ccui::skeleton(ui, CUI_PCT(60), 8);
+                        ccui::skeleton(ui, CUI_PCT(40), 8);
+                    }
+                }
+
+                ccui::skeleton(ui, CUI_FILL, 8);
+            }
+        }
+
+        cui_card_opts dither_card{};
+        dither_card.gap = 14;
+        {
+            auto card_scope = ccui::card(ui, dither_card);
+            ccui::heading(ui, "Dither spinners", 4);
+
+            cui_box styles_row{};
+            styles_row.gap = 20;
+            styles_row.wrap = true;
+            styles_row.align = CUI_ALIGN_CENTER;
+            {
+                auto styles_scope = ccui::row(ui, styles_row);
+                static const cui_spinner_style styles[] = {
+                    CUI_SPINNER_COMET,     CUI_SPINNER_DOT_MATRIX, CUI_SPINNER_FILL_DRAIN,
+                    CUI_SPINNER_RADAR,     CUI_SPINNER_RIPPLE,     CUI_SPINNER_TRANSFER,
+                    CUI_SPINNER_ORBIT,     CUI_SPINNER_BOUNCE,     CUI_SPINNER_SCAN,
+                    CUI_SPINNER_PULSE,     CUI_SPINNER_SPIRAL,     CUI_SPINNER_PLASMA};
+                for (const cui_spinner_style style : styles) {
+                    ccui::SpinnerOptions dither_spinner{};
+                    dither_spinner.style = style;
+                    ccui::spinner(ui, 40, &dither_spinner);
+                }
+            }
+
+            cui_box inline_row{};
+            inline_row.gap = 10;
+            inline_row.wrap = true;
+            inline_row.align = CUI_ALIGN_CENTER;
+            {
+                auto inline_scope = ccui::row(ui, inline_row);
+
+                cui_box filled{};
+                filled.dir = CUI_ROW;
+                filled.gap = 8;
+                filled.align = CUI_ALIGN_CENTER;
+                filled.pad_x = 14;
+                filled.pad_y = 8;
+                filled.radius = 10;
+                filled.bg = CUI_COLOR_FOREGROUND;
+                {
+                    auto filled_scope = ccui::row(ui, filled);
+                    ccui::SpinnerOptions saving{};
+                    saving.style = CUI_SPINNER_COMET;
+                    saving.color = CUI_COLOR_BACKGROUND;
+                    ccui::spinner(ui, 14, &saving);
+
+                    ccui::TextOptions saving_text{};
+                    saving_text.font = CUI_FONT_MEDIUM;
+                    saving_text.color = CUI_COLOR_BACKGROUND;
+                    ccui::text(ui, "Saving\xe2\x80\xa6", &saving_text);
+                }
+
+                cui_box pill{};
+                pill.dir = CUI_ROW;
+                pill.gap = 8;
+                pill.align = CUI_ALIGN_CENTER;
+                pill.pad_x = 11;
+                pill.pad_y = 6;
+                pill.radius = 999;
+                pill.border = 1;
+                pill.bg = CUI_COLOR_SURFACE;
+                {
+                    auto pill_scope = ccui::row(ui, pill);
+                    ccui::SpinnerOptions orbit{};
+                    orbit.style = CUI_SPINNER_ORBIT;
+                    ccui::spinner(ui, 14, &orbit);
+
+                    ccui::TextOptions pill_text{};
+                    pill_text.color = CUI_COLOR_TEXT_SECONDARY;
+                    ccui::text(ui, "Syncing 24 files", &pill_text);
+                }
+
+                cui_box ripple_pill = pill;
+                {
+                    auto pill_scope = ccui::row(ui, ripple_pill);
+                    ccui::SpinnerOptions ripple{};
+                    ripple.style = CUI_SPINNER_RIPPLE;
+                    ccui::spinner(ui, 14, &ripple);
+
+                    ccui::TextOptions pill_text{};
+                    pill_text.color = CUI_COLOR_TEXT_SECONDARY;
+                    ccui::text(ui, "Connecting", &pill_text);
+                }
+            }
+
+            /* a job that takes two seconds and then succeeds or fails, in turn */
+            static double started = -1;
+            static int runs = 0;
+            const double since = ccui::time(ui) - started;
+            const cui_status status = started < 0 ? CUI_STATUS_IDLE
+                                    : since < 2   ? CUI_STATUS_BUSY
+                                    : runs % 2    ? CUI_STATUS_SUCCESS
+                                                  : CUI_STATUS_ERROR;
+            cui_box job{};
+            job.gap = 10;
+            job.align = CUI_ALIGN_CENTER;
+            {
+                auto job_scope = ccui::row(ui, job);
+
+                ccui::ButtonOptions upload{};
+                upload.size = CUI_SIZE_SM;
+                upload.disabled = status == CUI_STATUS_BUSY;
+                if (ccui::button(ui, "Upload", &upload)) {
+                    started = ccui::time(ui);
+                    runs++;
+                }
+
+                ccui::StatusSpinnerOptions spin{};
+                spin.size = 18;
+                ccui::status_spinner(ui, "upload", status, &spin);
+
+                ccui::TextOptions job_text{};
+                job_text.color = CUI_COLOR_TEXT_SECONDARY;
+                ccui::text(ui,
+                           status == CUI_STATUS_BUSY      ? "Uploading"
+                           : status == CUI_STATUS_SUCCESS ? "Uploaded"
+                           : status == CUI_STATUS_ERROR   ? "Upload failed"
+                                                          : "",
+                           &job_text);
+            }
         }
     }
 
@@ -1666,6 +1828,54 @@ void page_charts(ccui::ContextRef ui) {
         }
     }
 
+    section(ui, "Dither area chart",
+            "Fills made of dots that thin out toward the base; stacked bands keep their own color.");
+    {
+        auto card_scope = ccui::card(ui);
+        static const char* hours[12] = {"00:00", "02:00", "04:00", "06:00", "08:00", "10:00",
+                                        "12:00", "14:00", "16:00", "18:00", "20:00", "22:00"};
+        static const float api[12] = {22, 19, 17, 21, 30, 38, 41, 37, 34, 39, 33, 26};
+        static const float web[12] = {18, 15, 13, 16, 24, 33, 36, 40, 38, 42, 35, 28};
+        cui_series series[2] = {};
+        series[0].name = "API";
+        series[0].values = api;
+        series[0].count = 12;
+        series[0].color = CUI_COLOR_SERIES(3);
+        series[1].name = "Web";
+        series[1].values = web;
+        series[1].count = 12;
+        series[1].color = CUI_COLOR_SERIES(0);
+        ccui::ChartOptions chart{};
+        chart.labels = hours;
+        chart.label_count = 12;
+        chart.dither = true;
+        chart.stacked = true;
+        chart.smooth = true;
+        chart.height = 220;
+        chart.format = "%.0fk";
+        ccui::line_chart(ui, "requests", series, 2, &chart);
+    }
+
+    section(ui, "Pattern meter",
+            "Each part has a color and a density, so it reads in grayscale too. Hover a part or a legend entry.");
+    {
+        cui_card_opts meter_card{};
+        meter_card.gap = 24;
+        auto card_scope = ccui::card(ui, meter_card);
+        static const ccui::MeterPart parts[4] = {{"Photos", 81, {}, 0},
+                                                 {"Video", 58, {}, 0},
+                                                 {"Apps", 41, {}, 0},
+                                                 {"Docs", 32, {}, 0}};
+        static bool gray = false;
+        ccui::PatternMeterOptions meter{};
+        meter.total = 256;
+        meter.label = "Storage";
+        meter.unit = "GB";
+        meter.grayscale = gray;
+        ccui::pattern_meter(ui, "storage", parts, 4, &meter);
+        ccui::checkbox(ui, "Grayscale", gray);
+    }
+
     section(ui, "Stacked bars and gauges", nullptr);
     cui_box columns2{};
     columns2.dir = CUI_GRID;
@@ -1714,6 +1924,8 @@ void page_charts(ccui::ContextRef ui) {
 void dialogs(ccui::ContextRef ui, State& g) {
     ccui::DialogOptions edit{};
     edit.description = "Changes are visible to your team.";
+    edit.draggable = true;
+    edit.resizable = true;
     {
         auto dialog = ccui::dialog(ui, "Edit profile", g.dialog_open, edit);
         if (dialog) {
