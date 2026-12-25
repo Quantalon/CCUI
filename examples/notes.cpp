@@ -1,8 +1,3 @@
-/* Notes: a small but complete app. Split view, search, create, edit,
- * pin and delete notes, with keyboard shortcuts and a command palette.
- * On a phone the list and the editor take turns.
- *
- * The CCUI port of CUI/examples/notes.c. */
 #include <ccui/app.hpp>
 #include <ccui/ccui.hpp>
 
@@ -32,7 +27,7 @@ struct NotesApp {
     bool confirm_delete = false;
     bool dark = false;
     int filter = 0;
-    bool one_pane = false;   // a phone: the list or the open note
+    bool one_pane = false;
     bool editing = false;
 };
 
@@ -127,7 +122,6 @@ void list_pane(ccui::ContextRef ui, NotesApp& a) {
                     if (a.filter > 0 && n.tag != a.filter - 1) continue;
                     if (!matches(n, a.query)) continue;
 
-                    /* one line of the note: its lines joined with a dot, list markers dropped */
                     char preview[160] = {};
                     int w = 0;
                     if (!n.body[0]) w = std::snprintf(preview, sizeof preview, "No content");
@@ -312,7 +306,7 @@ void editor_pane(ccui::App& app, ccui::ContextRef ui, NotesApp& a) {
 
         int words = 0;
         bool in_word = false;
-        for (const char* p = n.body; *p; ++p) {   /* a word has a letter or digit in it, so list dashes do not count */
+        for (const char* p = n.body; *p; ++p) {
             const bool word = !std::isspace(static_cast<unsigned char>(*p));
             if (!word) {
                 in_word = false;
@@ -393,7 +387,7 @@ void frame(ccui::App& app, ccui::ContextRef ui, NotesApp& a) {
     }
 }
 
-}  // namespace
+}
 
 int main() {
     NotesApp state;
@@ -410,7 +404,7 @@ int main() {
              "Discussed the roadmap for Q1. Focus on accessibility, keyboard support and docs.", 1);
     state.notes[0].pinned = true;
     state.selected = 0;
-    state.editing = false;   /* a phone opens on the list */
+    state.editing = false;
 
     cui_app_desc desc{};
     desc.title = "Notes";

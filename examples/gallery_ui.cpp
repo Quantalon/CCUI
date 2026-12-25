@@ -1,7 +1,3 @@
-/* The component gallery: sidebar, the core component pages and the overlays.
- *
- * The CCUI port of CUI/examples/gallery_ui.c. The extended pages live in
- * gallery_more.cpp, exactly like gallery_more.c. */
 #include "gallery.hpp"
 
 #include <ccui/components.hpp>
@@ -171,8 +167,6 @@ void sidebar(ccui::ContextRef ui, State& g, bool drawer) {
         }
     }
 }
-
-/* ---- pages ---- */
 
 void page_overview(ccui::ContextRef ui, State& g) {
     cui_box intro{};
@@ -890,7 +884,6 @@ void page_navigation(ccui::ContextRef ui, State& g) {
             ccui::ButtonOptions next{};
             next.variant = CUI_BUTTON_PRIMARY;
             next.icon_right = CUI_ICON_ARROW_RIGHT;
-            /* one id for both captions, so keyboard focus stays when Next becomes Finish */
             if (ccui::button(ui, g.step >= 3 ? "Finish###step_next" : "Next###step_next", &next)) {
                 if (g.step < 3) {
                     ++g.step;
@@ -1122,7 +1115,6 @@ void page_feedback(ccui::ContextRef ui) {
                 }
             }
 
-            /* a job that takes two seconds and then succeeds or fails, in turn */
             static double started = -1;
             static int runs = 0;
             const double since = ccui::time(ui) - started;
@@ -1652,13 +1644,11 @@ void page_data(ccui::ContextRef ui, State& g) {
     cui_box reorder_box{};
     reorder_box.width = CUI_FILL;
     {
-        /* the rows carry their own edges: no card around them */
         auto reorder_scope = ccui::column(ui, reorder_box);
 
         static const char* tasks[5] = {"Write the release notes", "Record the demo video",
                                        "Update the screenshots", "Tag version 1.0",
                                        "Post the announcement"};
-        /* one tone per label, wherever it appears */
         static const int tones[5] = {CUI_TONE_INFO, CUI_TONE_NEUTRAL, CUI_TONE_INFO,
                                      CUI_TONE_WARNING, CUI_TONE_TEAL};
         static const char* labels[5] = {"Docs", "Video", "Docs", "Release", "Blog"};
@@ -2041,7 +2031,7 @@ void dialogs(ccui::ContextRef ui, State& g) {
     }
 }
 
-} // namespace
+}
 
 void init(State& g) {
     g.page = kOverview;
@@ -2087,7 +2077,6 @@ void frame(ccui::ContextRef ui, State& g) {
         }
     }
 
-    /* below 760 points the page list moves into a drawer behind a menu button */
     const bool narrow = ccui::viewport_size(ui).x < 760;
     if (!narrow) g.drawer = false;
 
@@ -2190,4 +2179,4 @@ const char* page_name(int page) {
 
 int page_total() { return kPageCount + more_count(); }
 
-} // namespace gallery
+}

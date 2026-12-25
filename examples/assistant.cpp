@@ -1,8 +1,3 @@
-/* The CCUI port of CUI/examples/assistant.c: an AI chat app with a sidebar, a
- * conversation with reasoning, tool calls, a plan and sources, a composer and
- * a workspace panel. Sending a message plays a short scripted answer. Dark by
- * default. The workspace panel closes below 1180 points and the chat list
- * becomes a drawer below 760. */
 #include <ccui/app.hpp>
 #include <ccui/ccui.hpp>
 
@@ -16,13 +11,13 @@ struct AppState {
     char asked[2048] = {};
     int model = 0;
     int vote = 0;
-    double started = -1;      /* when the current answer began, < 0 idle */
+    double started = -1;
     bool asked_once = false;
     const char* files[4] = {};
     int file_count = 0;
     int removed = -1;
-    bool narrow = false;      /* a phone-sized window */
-    bool drawer = false;      /* the chat list on a narrow window */
+    bool narrow = false;
+    bool drawer = false;
 };
 
 const cui_model models[] = {
@@ -535,7 +530,7 @@ void frame(ccui::ContextRef ui, AppState& s) {
     if (sheet_scope) sidebar(ui, s, true);
 }
 
-}  // namespace
+}
 
 int main() {
     AppState state;

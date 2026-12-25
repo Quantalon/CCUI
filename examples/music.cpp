@@ -1,6 +1,3 @@
-/* The CCUI port of CUI/examples/music.c: a music player with generated cover
- * art, a track list, a "made for you" grid and a transport bar. Shows custom
- * painting mixed with stock components. */
 #include <ccui/app.hpp>
 #include <ccui/ccui.hpp>
 
@@ -30,8 +27,6 @@ const Track kTracks[] = {
 
 constexpr int kTrackCount = static_cast<int>(sizeof kTracks / sizeof kTracks[0]);
 
-/* Cover art: flat shapes in a few printed colors, like a screen printed
- * sleeve. Each index picks a palette and a composition. */
 struct Palette {
     unsigned bg;
     unsigned a;
@@ -39,12 +34,12 @@ struct Palette {
 };
 
 const Palette kPalettes[] = {
-    {0xc8553d, 0xf2e8cf, 0x2d3047},   /* terracotta, cream, ink */
-    {0x2d3047, 0xe0a458, 0xf2e8cf},   /* ink, ochre, cream */
-    {0x5b8e7d, 0xf2e8cf, 0x2d3047},   /* sage */
-    {0xe0a458, 0x2d3047, 0xc8553d},   /* ochre */
-    {0x1f3a5f, 0x8fb8de, 0xf2e8cf},   /* navy, sky */
-    {0xf2e8cf, 0xc8553d, 0x2d3047},   /* cream */
+    {0xc8553d, 0xf2e8cf, 0x2d3047},
+    {0x2d3047, 0xe0a458, 0xf2e8cf},
+    {0x5b8e7d, 0xf2e8cf, 0x2d3047},
+    {0xe0a458, 0x2d3047, 0xc8553d},
+    {0x1f3a5f, 0x8fb8de, 0xf2e8cf},
+    {0xf2e8cf, 0xc8553d, 0x2d3047},
 };
 
 struct ArtPaint {
@@ -64,29 +59,29 @@ void paint_art(cui_ctx* ui, cui_rect r, void* user) {
     {
         auto clip = ccui::clip(ui, r);
         switch (a->art % 6) {
-        case 0:   /* a low sun and a small moon */
+        case 0:
             cui_draw_circle(ui, cui_vec2{r.x + s * 0.62f, r.y + s * 0.70f}, s * 0.36f, ca);
             cui_draw_circle(ui, cui_vec2{r.x + s * 0.24f, r.y + s * 0.26f}, s * 0.09f, cb);
             break;
-        case 1:   /* three bands */
+        case 1:
             for (int k = 0; k < 3; ++k)
                 cui_draw_rect(ui,
                               cui_rect{r.x, r.y + s * (0.22f + static_cast<float>(k) * 0.2f), s,
                                        s * 0.09f},
                               CUI_CORNERS(0), k == 1 ? cb : ca);
             break;
-        case 2:   /* a quarter disc in the corner, a bar across */
+        case 2:
             cui_draw_circle(ui, cui_vec2{r.x, r.y + s}, s * 0.62f, ca);
             cui_draw_rect(ui, cui_rect{r.x + s * 0.5f, r.y + s * 0.18f, s * 0.34f, s * 0.08f},
                           CUI_CORNERS(0), cb);
             break;
-        case 3:   /* rings */
+        case 3:
             for (int k = 3; k >= 1; --k)
                 cui_draw_arc(ui, cui_vec2{r.x + s * 0.5f, r.y + s * 0.5f},
                              s * 0.12f * static_cast<float>(k), 0.0f, 6.2831853f, s * 0.035f,
                              k == 2 ? cb : ca);
             break;
-        case 4:   /* a grid of dots, one out of place */
+        case 4:
             for (int y = 0; y < 4; ++y)
                 for (int x = 0; x < 4; ++x)
                     cui_draw_circle(ui,
@@ -94,14 +89,14 @@ void paint_art(cui_ctx* ui, cui_rect r, void* user) {
                                              r.y + s * (0.2f + static_cast<float>(y) * 0.2f)},
                                     s * 0.045f, (x == 2 && y == 1) ? cb : ca);
             break;
-        default:  /* half a disc on a line */
+        default:
             cui_draw_circle(ui, cui_vec2{r.x + s * 0.5f, r.y + s * 0.58f}, s * 0.3f, ca);
             cui_draw_rect(ui, cui_rect{r.x, r.y + s * 0.58f, s, s * 0.42f}, CUI_CORNERS(0), bg);
             cui_draw_rect(ui, cui_rect{r.x + s * 0.1f, r.y + s * 0.58f, s * 0.8f, s * 0.025f},
                           CUI_CORNERS(0), cb);
             break;
         }
-    }   /* clip */
+    }
     if (a->icon) cui_draw_icon(ui, CUI_ICON_MUSIC, r, s * 0.3f, cui_alpha(cb, 0.9f));
 }
 
@@ -113,7 +108,6 @@ void cover(ccui::ContextRef ui, const char* id, int art, float size, float radiu
     cui_canvas(ui.get(), id, CUI_PX(size), CUI_PX(size), paint_art, &a, sizeof a);
 }
 
-/* Equalizer bars for the playing row. */
 struct EqPaint {
     float t;
 };
@@ -165,7 +159,7 @@ struct AppState {
     float volume = 0.0f;
     double time = 0.0;
     char search[64] = {};
-    bool drawer = false;   /* the library drawer on a narrow window */
+    bool drawer = false;
 };
 
 bool compact(ccui::ContextRef ui) { return ccui::viewport_size(ui).x < 820.0f; }
@@ -218,7 +212,6 @@ void sidebar(ccui::ContextRef ui, AppState& s) {
     }
 }
 
-/* navigation and playlists: in the sidebar, or in a drawer on a narrow window */
 void library(ccui::ContextRef ui, AppState& s) {
     {
         static const char* items[] = {"Home", "Browse", "Radio"};
@@ -426,7 +419,6 @@ void hero(ccui::ContextRef ui, AppState& s) {
 }
 
 void track_list(ccui::ContextRef ui, AppState& s) {
-    /* a phone shows the title, the artist and the length */
     const bool album = ccui::viewport_size(ui).x >= 600.0f;
 
     cui_box tracks_column_opts{};
@@ -715,7 +707,7 @@ void player_bar(ccui::ContextRef ui, AppState& s) {
             if (ccui::icon_button(ui, CUI_ICON_HEART, &like)) s.liked[s.playing] = !liked;
         }
 
-        if (narrow) {   /* a mini player: play and skip; the full controls need the width */
+        if (narrow) {
             ccui::ButtonOptions mini_play{};
             mini_play.variant = CUI_BUTTON_PRIMARY;
             mini_play.size = CUI_SIZE_LG;
@@ -852,7 +844,7 @@ void frame(ccui::ContextRef ui, AppState& s) {
             s.playing = (s.playing + 1) % kTrackCount;
             s.position = 0.0f;
         }
-        ccui::request_redraw(ui);   /* keep the clock and the equalizer moving */
+        ccui::request_redraw(ui);
     }
     if (!ccui::wants_keyboard(ui) && ccui::key_pressed(ui, CUI_KEY_SPACE)) s.paused = !s.paused;
 
@@ -957,7 +949,7 @@ void frame(ccui::ContextRef ui, AppState& s) {
     }
 }
 
-}  // namespace
+}
 
 int main() {
     AppState state{};

@@ -1,12 +1,3 @@
-/* Title bar: a window that draws its own title bar with ccui::title_bar. A
- * sidebar reaches up into the title bar with a segment of its own, and the
- * main segment beside it holds navigation, a search field, actions and the
- * window buttons. The panel button hides the sidebar, and its segment with it.
- * --system-frame keeps the system's title bar (the same bars, without window
- * buttons), --fixed-size makes the window not resizable and --software draws
- * with the software renderer.
- *
- * The C version of this example is CUI/examples/titlebar.c. */
 #include <ccui/app.hpp>
 #include <ccui/ccui.hpp>
 
@@ -19,14 +10,12 @@ struct app_state {
     char query[96] = {};
     int page = 0;
     bool sidebar = false;
-    bool own_frame = false;   /* the app's bars move the window: Windows with custom_title_bar */
+    bool own_frame = false;
 };
 
 const char* const pages[] = {"Home", "Inbox", "Starred"};
 const char* const page_icons[] = {CUI_ICON_HOUSE, CUI_ICON_INBOX, CUI_ICON_STAR};
 
-/* Shows or hides the sidebar: in the sidebar's segment while it is open, in the
- * main one while it is not. */
 void sidebar_button(ccui::ContextRef ui, app_state* d) {
     ccui::ButtonOptions opts{};
     opts.size = CUI_SIZE_SM;
@@ -80,7 +69,6 @@ void frame(ccui::ContextRef ui, void* user) {
         content.height = CUI_FILL;
         {
             auto content_scope = ccui::column(ui, content);
-            /* the icon and the title move into the sidebar's segment while it is open */
             ccui::TitleBarOptions bar{};
             bar.icon = d->sidebar ? nullptr : CUI_ICON_SQUARE_TERMINAL;
             bar.title = d->sidebar ? nullptr : "Workspace";
@@ -136,7 +124,7 @@ void frame(ccui::ContextRef ui, void* user) {
     }
 }
 
-} // namespace
+}
 
 int main(int argc, char** argv) {
     cui_app_desc desc{};

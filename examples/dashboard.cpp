@@ -1,7 +1,3 @@
-/* Metrics dashboard: sidebar, top bar, KPIs, charts and a table.
- * Below 760 points the sidebar becomes a drawer and the panels stack.
- *
- * The CCUI port of CUI/examples/dashboard.c. */
 #include <ccui/app.hpp>
 #include <ccui/ccui.hpp>
 
@@ -19,7 +15,7 @@ struct AppState {
     int selected = 0;
     bool dark = false;
     bool palette = false;
-    bool drawer = false;   // the navigation drawer on a narrow window
+    bool drawer = false;
 };
 
 bool compact(ccui::ContextRef ui) { return ccui::viewport_size(ui).x < 760.0f; }
@@ -215,7 +211,6 @@ void kpi(ccui::ContextRef ui, const char* label, const char* value, const char* 
         caption.color = CUI_COLOR_TEXT_SECONDARY;
         ccui::text(ui, label, &caption);
 
-        /* The figures roll when the range changes. */
         ccui::TextFxOptions figure{};
         figure.font = CUI_FONT_DISPLAY;
         figure.size = 26.0f;
@@ -264,8 +259,6 @@ void content(ccui::ContextRef ui, AppState& s) {
         ccui::button(ui, "Export", &export_button);
     }
 
-    /* One strip of figures rather than four look-alike cards; the chart below
-     * carries the trend. */
     cui_card_opts strip{};
     strip.dir = CUI_ROW;
     strip.gap = 0.0f;
@@ -286,7 +279,6 @@ void content(ccui::ContextRef ui, AppState& s) {
         std::snprintf(c2, sizeof c2, "%s %s", k == 2 ? "+22.6%" : k ? "+7.3%" : "+1.9%",
                       since[k]);
 
-        /* Without room for four figures in a strip, two per line and no hairlines. */
         const float room = ccui::viewport_size(ui).x - (narrow ? 32.0f : 297.0f);
         const bool two = room < 720.0f;
         cui_box figures{};
@@ -575,7 +567,7 @@ void frame(ccui::ContextRef ui, AppState& s) {
     }
 }
 
-}  // namespace
+}
 
 int main() {
     AppState state;

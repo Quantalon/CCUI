@@ -1,8 +1,3 @@
-/* Account settings: section navigation, forms, preferences and a danger zone.
- * On a narrow window the sections become tabs and each setting's label sits
- * above its control.
- *
- * The C version of this example is CUI/examples/settings.c. */
 #include <ccui/app.hpp>
 #include <ccui/ccui.hpp>
 
@@ -511,7 +506,7 @@ void frame(ccui::ContextRef ui, Settings& s) {
     }
 }
 
-}  // namespace
+}
 
 int main() {
     Settings state;

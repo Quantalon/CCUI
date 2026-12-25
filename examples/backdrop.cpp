@@ -1,16 +1,3 @@
-/* Window backdrops: the platform's window, sidebar and popover materials, a
- * blur that follows focus, one that stays when unfocused, and a translucent
- * background. Press 1-7 or click a button to switch. CUI_BACKDROP=... picks
- * one at startup (window, sidebar, popover, blur, blur-always, translucent,
- * none; the Windows names mica, mica-alt, acrylic, acrylic-legacy and
- * transparent are accepted too).
- *
- * On supported Win32 software windows all modes keep the native frame. Press D
- * to switch themes or T to switch title bars on Win32. Set
- * CUI_CUSTOM_TITLE_BAR=1 to start with the app-drawn title bar. Alt+F4 also
- * closes the window when a layered fallback has no caption.
- *
- * The C version of this example is CUI/examples/backdrop.c. */
 #include <ccui/app.hpp>
 #include <ccui/ccui.hpp>
 
@@ -52,7 +39,7 @@ cui_window_backdrop backdrop_from_env() {
     return CUI_BACKDROP_WINDOW;
 }
 
-} // namespace
+}
 
 int main() {
     const cui_window_backdrop requested_start = backdrop_from_env();
@@ -73,7 +60,7 @@ int main() {
 
     while (app.frame()) {
         ccui::ContextRef ui = app.ui();
-        const cui_window_backdrop current = app.backdrop();   /* can change after the first visible present */
+        const cui_window_backdrop current = app.backdrop();
         const bool custom = app.custom_title_bar();
         if (custom) {
             ccui::TitleBarOptions bar{};
@@ -83,7 +70,7 @@ int main() {
         const bool dark = ccui::theme_mode(ui) == CUI_THEME_DARK;
         bool toggle_theme = ccui::key_pressed(ui, CUI_KEY_D);
         bool toggle_caption = win32 && ccui::key_pressed(ui, CUI_KEY_T);
-        int next = -1;   /* no selection this frame */
+        int next = -1;
         if (ccui::key_pressed(ui, CUI_KEY_1)) next = CUI_BACKDROP_WINDOW;
         if (ccui::key_pressed(ui, CUI_KEY_2)) next = CUI_BACKDROP_SIDEBAR;
         if (ccui::key_pressed(ui, CUI_KEY_3)) next = CUI_BACKDROP_POPOVER;

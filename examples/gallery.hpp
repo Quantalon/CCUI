@@ -1,7 +1,3 @@
-/* The component gallery: state, page registry and the shared page helpers.
- *
- * The C version of this example is CUI/examples/gallery_ui.h and
- * CUI/examples/gallery_more.h. */
 #ifndef CCUI_EXAMPLE_GALLERY_HPP
 #define CCUI_EXAMPLE_GALLERY_HPP
 
@@ -27,12 +23,10 @@ enum Page {
 struct State {
     int page = kOverview;
 
-    /* buttons */
     bool loading = false;
     int seg_view = 0;
     int seg_size = 0;
 
-    /* inputs */
     char name[64] = {};
     char email[96] = {};
     char password[64] = {};
@@ -43,7 +37,6 @@ struct State {
     cui_date date{};
     cui_color color{};
 
-    /* selection */
     bool terms = false;
     bool newsletter = false;
     bool marketing = false;
@@ -64,20 +57,17 @@ struct State {
     char otp[8] = {};
     int country = 0;
 
-    /* navigation */
     int tab = 0;
     int tab2 = 0;
     int page_index = 0;
     int step = 0;
 
-    /* overlays */
     bool dialog_open = false;
     bool sheet_open = false;
     bool palette_open = false;
     bool confirm_open = false;
     bool drawer = false;
 
-    /* data */
     bool acc[3] = {};
     bool tree_src = false;
     bool tree_ui = false;
@@ -87,7 +77,6 @@ struct State {
     int selected_file = 0;
     int task_order[5] = {};
 
-    /* app */
     bool dark = false;
     int accent = 0;
 };
@@ -97,14 +86,11 @@ void frame(ccui::ContextRef ui, State& state);
 const char* page_name(int page);
 int page_total();
 
-/* The extended pages live in gallery_more.cpp, mirroring gallery_more.c. */
 int more_count();
 const char* more_name(int page);
 const char* more_icon(int page);
 void more_page(ccui::ContextRef ui, int page);
 
-/* A section heading with the larger space above it, so it reads as the start
- * of what follows. Both page files share it. */
 inline void section(ccui::ContextRef ui, const char* title, const char* desc) {
     cui_box opts{};
     opts.gap = 4;
@@ -114,6 +100,6 @@ inline void section(ccui::ContextRef ui, const char* title, const char* desc) {
     if (desc) ccui::secondary(ui, desc);
 }
 
-} // namespace gallery
+}
 
-#endif /* CCUI_EXAMPLE_GALLERY_HPP */
+#endif

@@ -1,8 +1,3 @@
-/* Mail: a three pane inbox with folders, search, a reading pane and a
- * compose dialog. Narrower windows drop to two panes with the folders in a
- * drawer, and a phone shows one pane at a time.
- *
- * The CCUI port of CUI/examples/mail.c. */
 #include <ccui/app.hpp>
 #include <ccui/ccui.hpp>
 
@@ -19,10 +14,10 @@ struct Message {
     const char* preview;
     const char* time;
     const char* body;
-    int folder;             /* 0 inbox, 1 starred, 2 sent, 3 archive */
+    int folder;
     bool unread;
     bool starred;
-    int label;              /* -1 none, else tone */
+    int label;
 };
 
 Message messages[] = {
@@ -66,9 +61,9 @@ struct MailApp {
     char subject[128] = {};
     char body[1024] = {};
     bool dark = false;
-    int panes = 0;          /* 3, 2 or 1, from the window width */
-    bool reading = false;   /* one pane: the message is open */
-    bool drawer = false;    /* folders in a drawer below three panes */
+    int panes = 0;
+    bool reading = false;
+    bool drawer = false;
 };
 
 bool match(const Message* m, const char* q) {
@@ -185,7 +180,6 @@ void folders(ccui::ContextRef ui, MailApp* a, bool drawer) {
     }
 }
 
-/* List rows: a quiet fill when selected or hovered, a hairline between the others. */
 struct RowBackground {
     bool hovered;
     bool selected;
@@ -288,7 +282,6 @@ void message_list(ccui::ContextRef ui, MailApp* a) {
                         a->reading = true;
                     }
 
-                    /* Every row keeps the dot's gutter, so names line up read or unread. */
                     cui_box mail_row{};
                     mail_row.width = CUI_FILL;
                     mail_row.pad_y = 12.0f;
@@ -454,7 +447,6 @@ void reading_pane(ccui::ContextRef ui, MailApp* a) {
 
             ccui::separator(ui);
 
-            /* The archive button clears selected; do not draw the old message this frame. */
             if (a->selected >= 0) {
                 cui_scroll_opts reader{};
                 reader.id = "reader";
@@ -627,7 +619,7 @@ void frame(ccui::ContextRef ui, MailApp& a) {
     }
 }
 
-}  // namespace
+}
 
 int main() {
     MailApp state;

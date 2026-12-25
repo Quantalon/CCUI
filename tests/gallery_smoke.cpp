@@ -1,10 +1,3 @@
-/* Gallery smoke test: builds every page headlessly with the software
- * renderer, so a page that stops building or produces an empty frame fails
- * without opening a window. The page sources are the ones the gallery example
- * uses (examples/gallery_ui.cpp and examples/gallery_more.cpp).
- *
- * It also opens each overlay and the narrow drawer, because those paths only
- * run when their state says so and the plain page pass would skip them. */
 #include "gallery.hpp"
 
 #include <ccui/render.hpp>
@@ -20,7 +13,6 @@ bool has_frame(ccui::Context& context) {
     return data && data.command_count() > 0;
 }
 
-/* Runs `count` frames of the current page/setup and reports an empty frame. */
 bool build(ccui::Context& context, gallery::State& state, int count) {
     for (int frame = 0; frame < count; ++frame) {
         ccui::Frame current(context, 1.0f / 60.0f);
@@ -39,7 +31,7 @@ void overlay(ccui::Context& context, gallery::State& state, const char* what) {
     if (build(context, state, 6)) std::printf("%s ok\n", what);
 }
 
-} // namespace
+}
 
 int main() {
     ccui::SwRenderer renderer;
@@ -63,7 +55,6 @@ int main() {
         }
     }
 
-    /* Overlays: each one only builds its body while its state says it is open. */
     state.page = gallery::kOverlays;
     state.dialog_open = true;
     overlay(*context, state, "dialog");
@@ -79,8 +70,6 @@ int main() {
     overlay(*context, state, "command palette");
     state.palette_open = false;
 
-    /* Narrow layout: the sidebar becomes a drawer and the pages switch to the
-     * compact paddings. */
     cui_set_viewport(context->get(), 640, 720, 1.0f);
     for (int page = 0; page < total; ++page) {
         state.page = page;

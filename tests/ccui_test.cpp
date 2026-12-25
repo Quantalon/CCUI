@@ -1,9 +1,3 @@
-/*
- * CCUI tests: ownership, scopes, strings, state, textures and byte-identical
- * parity with the raw C API, including the CUI 1.4 instruments, the CUI 1.5
- * dither components and the CUI 1.6 board and title bar, plus a build of every
- * component wrapper CUI 1.5 and 1.6 added.
- */
 #include <ccui/ccui.hpp>
 #include <ccui/components.hpp>
 #include <ccui/render.hpp>
@@ -74,12 +68,10 @@ void early_return_scene(ccui::ContextRef ui) {
     auto column = ccui::column(ui);
     (void)column;
     ccui::text(ui, "before the return");
-    if (true) return;   // the Scope destructor must close the column
+    if (true) return;
     ccui::text(ui, "unreachable");
 }
 
-/* The instruments, built through the raw C API and through CCUI, for the
- * parity comparison. The option structs hold the same values in both. */
 const float kInstrumentValues[12] = {0, 4, 9, 18, 32, 41, 37, 28, 16, 8, 3, 1};
 const float kInstrumentToday[12] = {0, 6, 12, 24, 38, 46, 40, 30, 18, 9, 4, 2};
 
@@ -171,8 +163,6 @@ void instrument_scene_ccui(ccui::ContextRef ui) {
     ccui::dot_display(ui, "LAST CUP BY 10:45", &display);
 }
 
-/* The CUI 1.5 dither components, built through the raw C API and through CCUI.
- * With dt 0 and the frame clock at 0 both sides draw the same still frame. */
 const float kDitherOne[8] = {12, 18, 14, 22, 26, 19, 24, 28};
 const float kDitherTwo[8] = {8, 10, 12, 13, 15, 12, 14, 16};
 const char* const kDitherLabels[8] = {"A", "B", "C", "D", "E", "F", "G", "H"};
@@ -271,8 +261,6 @@ void dither_scene_ccui(ccui::ContextRef ui) {
     ccui::line_chart(ui, "dither-area", series, 2, &chart);
 }
 
-/* The CUI 1.6 board and title bar, built through the raw C API and through
- * CCUI. Pan and zoom start at the same place on both sides. */
 void board_scene_c(cui_ctx* ui) {
     cui_node_view view = {0.0f, 0.0f, 1.0f};
     cui_rect alpha = {16.0f, 16.0f, 140.0f, 0.0f};
@@ -388,7 +376,7 @@ void test_scene_and_render() {
     cui_set_viewport(ui.get(), static_cast<float>(kWidth), static_cast<float>(kHeight), 1.0f);
 
     const std::string backing = "View text";
-    const std::string_view view(backing.data(), 4);   // not required to be terminated
+    const std::string_view view(backing.data(), 4);
 
     {
         ccui::Frame frame(ui);
@@ -673,8 +661,6 @@ void test_board_parity() {
     }
 }
 
-/* Builds every wrapper CUI 1.5 added, so a header that drifts from the C API
- * stops compiling, and checks the few whose result is observable. */
 void test_cui_15_wrappers() {
     ccui::SwRenderer sw;
     sw.set_threads(1);
@@ -687,7 +673,6 @@ void test_cui_15_wrappers() {
     ccui::ContextRef ref = ui.ref();
     cui_set_viewport(ui.get(), 480.0f, 640.0f, 1.0f);
 
-    /* Frame helper functions. */
     {
         ccui::Frame frame(ui);
 
@@ -728,7 +713,6 @@ void test_cui_15_wrappers() {
         ccui::request_wakeup(ref, 0.5f);
     }
 
-    /* Every component wrapper CUI 1.5 added. */
     ccui::Frame frame(ui);
     {
         ccui::CheckOptions box_opts{};
@@ -908,12 +892,9 @@ void test_cui_15_wrappers() {
         (void)ccui::voice_session(ui, "call", CUI_VOICE_LISTENING, waves, 16, &session);
     }
 
-    /* Every wrapper above built something; the draw data is readable once the
-     * frame has ended. */
     frame.end();
     CHECK(ccui::draw_data(ui).command_count() > 0);
 
-    /* The tree table guard, the drop relinking and the context menu. */
     {
         ccui::Frame tree_frame(ui);
         ccui::TreeNode nodes[3] = {};
@@ -958,8 +939,6 @@ void test_cui_15_wrappers() {
                         [](void*, int a, int b) { return a < b ? -1 : a > b ? 1 : 0; });
     }
 
-    /* The canvas with input options, and the wheel helpers. The result reports
-     * the previous frame's layout, so it takes two frames to have a rectangle. */
     {
         const auto paint = [](cui_ctx* ctx, cui_rect rect, void*) {
             ccui::wheel_region(ccui::ContextRef(ctx), static_cast<cui_id>(0x51u), rect);
@@ -981,8 +960,6 @@ void test_cui_15_wrappers() {
     }
 }
 
-/* Builds every wrapper CUI 1.6 added and checks the observable frame helpers
- * and the board, title bar and table guards. */
 void test_cui_16_wrappers() {
     ccui::SwRenderer sw;
     sw.set_threads(1);
@@ -1263,7 +1240,7 @@ void test_app_compile_only() {    cui_app_desc desc{};
 }
 #endif
 
-} // namespace
+}
 
 int main() {
     test_scene_and_render();

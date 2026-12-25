@@ -1,7 +1,3 @@
-/* A to-do list: your own data as the state, a list that grows, a filter, a
- * confirmation dialog and saving to a file.
- *
- * The C version of this example is CUI/examples/todo.c. */
 #include <ccui/app.hpp>
 #include <ccui/ccui.hpp>
 
@@ -21,12 +17,11 @@ struct AppState {
     Task tasks[kMaxTasks];
     int count = 0;
     char draft[96] = {};
-    int filter = 0;   // 0 all, 1 open, 2 done
+    int filter = 0;
     bool confirm_clear = false;
     char path[512] = {};
 };
 
-/* One task a line: "x Buy milk" when done, "- Buy milk" when not. */
 void save(const AppState& a) {
     if (!a.path[0]) return;
     std::FILE* f = std::fopen(a.path, "w");
@@ -91,7 +86,6 @@ void frame(ccui::ContextRef ui, AppState& a) {
                 ccui::textf(ui, "%d open, %d done", a.count - done, done);
             }
 
-            /* Add: Enter in the field or the button. */
             cui_box add_row{};
             add_row.gap = 8;
             {
@@ -125,7 +119,6 @@ void frame(ccui::ContextRef ui, AppState& a) {
                 if (ccui::button(ui, "Clear done", &clear)) a.confirm_clear = true;
             }
 
-            /* The list: each row gets an id scope, so two tasks can share a title. */
             int remove = -1;
             int shown = 0;
             cui_scroll_opts list{};
@@ -167,7 +160,6 @@ void frame(ccui::ContextRef ui, AppState& a) {
                 }
             }
 
-            /* After the loop, so the rows built this frame stay in step with the array. */
             if (remove >= 0) {
                 std::memmove(&a.tasks[remove], &a.tasks[remove + 1],
                              sizeof(Task) * static_cast<std::size_t>(a.count - remove - 1));
@@ -177,7 +169,6 @@ void frame(ccui::ContextRef ui, AppState& a) {
         }
     }
 
-    /* A dialog is drawn while its bool is true; closing it sets the bool false. */
     cui_dialog_opts dialog{};
     dialog.description = "They are removed from the list and from the file.";
     dialog.width = 380;
@@ -206,7 +197,7 @@ void frame(ccui::ContextRef ui, AppState& a) {
     if (changed) save(a);
 }
 
-}  // namespace
+}
 
 int main() {
     AppState state;

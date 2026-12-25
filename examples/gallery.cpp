@@ -1,8 +1,3 @@
-/* The CUI component gallery app.
- *
- * The CCUI port of CUI/examples/gallery.c. The pages themselves are in
- * gallery_ui.cpp (the core component pages) and gallery_more.cpp (the newer
- * families), mirroring the two C source files. */
 #include "gallery.hpp"
 
 #include <ccui/app.hpp>

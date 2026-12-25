@@ -1,12 +1,3 @@
-/* Grove: a mind map. Ideas sit freely on a board that pans and zooms, hold
- * notes, checklists, a picture or a video link, and are joined by lines you
- * style and label. Pull a line from an idea's handle onto another idea to join
- * them, or onto empty space for a new idea; double-click empty space for one
- * too, right-click for a menu, and Alt with the arrows walks along the lines.
- * The panel on the right edits what is selected. It shows the board with its
- * lines, labels and context menu, and the components hosted inside its items.
- *
- * The C version of this example is CUI/examples/mindmap.c. */
 #include <ccui/app.hpp>
 #include <ccui/components.hpp>
 
@@ -23,21 +14,21 @@ enum idea_kind { KIND_NOTE, KIND_TASKS, KIND_PICTURE, KIND_VIDEO };
 
 struct idea {
     bool alive;
-    cui_rect rect;                       /* on the board, in canvas points; h 0 follows the content */
+    cui_rect rect;
     char title[48];
     char note[160];
     idea_kind kind;
-    int tone;                            /* index into tones[] */
+    int tone;
     char tasks[MAX_TASKS][40];
     bool done[MAX_TASKS];
     int task_count;
-    const char* url;                     /* a video's page, opened in the browser */
+    const char* url;
 };
 
 struct line {
     int id, from, to;
     char label[32];
-    int path, dash;                      /* cui_board_path, cui_board_dash */
+    int path, dash;
     bool arrow;
 };
 
@@ -47,10 +38,10 @@ struct app_state {
     idea ideas[MAX_IDEAS];
     line lines[MAX_LINES];
     int idea_count, line_count, next_line;
-    int selected_idea, selected_line;    /* -1 when not exactly one */
+    int selected_idea, selected_line;
     bool minimap, panel;
-    bool started;                        /* the example map is made on the first frame */
-    cui_texture picture, video;          /* this frame's, from pictures() */
+    bool started;
+    cui_texture picture, video;
 };
 
 const cui_tone tones[] = {CUI_TONE_NEUTRAL, CUI_TONE_ACCENT, CUI_TONE_INFO, CUI_TONE_VIOLET,
@@ -132,7 +123,6 @@ void seed(app_state* a) {
     a->lines[a->line_count - 1].arrow = false;
 }
 
-/* a small picture drawn in code, so the example needs no files: a sky, a sun and two hills */
 cui_texture make_picture(cui_ctx* ui, bool night) {
     enum { W = 160, H = 90 };
     static unsigned char px[W * H * 4];
@@ -169,8 +159,6 @@ cui_texture make_picture(cui_ctx* ui, bool night) {
     return cui_image_create(ui, W, H, px);
 }
 
-/* The two pictures belong to one context, so they live in its state store and
- * are freed with it. */
 struct pictures_held {
     cui_texture picture, video;
 };
@@ -192,7 +180,6 @@ pictures_held* pictures(cui_ctx* ui) {
     return p;
 }
 
-/* what goes inside an idea: its title, then what its kind holds */
 void idea_content(ccui::ContextRef ui, app_state* a, idea* d) {
     ccui::InlineEditOptions edit{};
     edit.width = CUI_FILL;
@@ -262,8 +249,6 @@ void board(ccui::ContextRef ui, app_state* a) {
     {
         auto board_scope = ccui::board(ui, "map", a->view, &opts);
         if (board_scope) {
-            /* what the person did, first, so a deleted idea is not built: the board
-             * reports it, the app changes its data */
             int id, from, to;
             float x, y;
             while (ccui::board_item_deleted(ui, id)) a->ideas[id].alive = false;
@@ -334,7 +319,6 @@ void board(ccui::ContextRef ui, app_state* a) {
     ccui::canvas_controls(ui, "zoom", a->view, &zoom);
 }
 
-/* the panel: what is selected, or how to use the board */
 void panel(ccui::ContextRef ui, app_state* a) {
     static const char* const kinds[] = {"Text", "List", "Image", "Video"};
     static const char* const paths[] = {"Curve", "Straight", "Elbow"};
@@ -436,7 +420,7 @@ void frame(ccui::ContextRef ui, app_state* a) {
     pictures_held* held = pictures(ui.get());
     a->picture = held->picture;
     a->video = held->video;
-    const bool narrow = ccui::viewport_size(ui).x < 800;   /* a phone or a small window: the board alone */
+    const bool narrow = ccui::viewport_size(ui).x < 800;
 
     cui_box root{};
     root.width = CUI_FILL;
@@ -513,7 +497,7 @@ void frame(ccui::ContextRef ui, app_state* a) {
     }
 }
 
-} // namespace
+}
 
 int main() {
     static app_state a;

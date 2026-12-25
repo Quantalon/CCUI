@@ -1,8 +1,3 @@
-/* Extended gallery pages: the newer components, one page per family.
- *
- * The CCUI port of CUI/examples/gallery_more.c. Every page keeps the state and
- * the behavior of its C counterpart; the pages keep their state in function
- * statics, exactly as the C source does. */
 #include "gallery.hpp"
 
 #include <ccui/components.hpp>
@@ -15,8 +10,6 @@
 
 namespace gallery {
 namespace {
-
-/* ---- actions ---------------------------------------------------------- */
 
 void page_actions(ccui::ContextRef ui) {
     static bool format[4] = {true, false, false, false};
@@ -221,8 +214,6 @@ void page_actions(ccui::ContextRef ui) {
     }
 }
 
-/* ---- smart inputs ------------------------------------------------------ */
-
 void page_inputs(ccui::ContextRef ui) {
     static char title[128] = "Q3 roadmap";
     static char owner[64] = "Jonas Berg";
@@ -378,8 +369,6 @@ void page_inputs(ccui::ContextRef ui) {
     }
 }
 
-/* ---- pickers ------------------------------------------------------------ */
-
 void page_pickers(ccui::ContextRef ui) {
     static bool languages[8] = {true, false, true, false, false, true, false, false};
     static cui_date_range range = {{2026, 11, 3}, {2026, 11, 14}};
@@ -439,7 +428,6 @@ void page_pickers(ccui::ContextRef ui) {
         inline_card.pad = 16;
         {
             auto card_scope = ccui::card(ui, inline_card);
-            /* as wide as its months */
             ccui::range_calendar(ui, "inline-range", stay, 2);
         }
     }
@@ -556,8 +544,6 @@ void page_pickers(ccui::ContextRef ui) {
     }
 }
 
-/* ---- capture ------------------------------------------------------------ */
-
 void page_capture(ccui::ContextRef ui) {
     struct AvatarTexture {
         ccui::ContextRef context;
@@ -642,9 +628,6 @@ void page_capture(ccui::ContextRef ui) {
     }
 }
 
-/* ---- disclosure and feedback --------------------------------------------- */
-
-/* The picture the veil and the result card show; built in the canvas section. */
 cui_texture canvas_picture(ccui::ContextRef ui);
 
 void page_disclosure(ccui::ContextRef ui) {
@@ -777,7 +760,6 @@ void page_disclosure(ccui::ContextRef ui) {
         billing.badge = "Active";
         billing.badge_tone = CUI_TONE_SUCCESS;
         if (auto billing_card = ccui::expandable_card(ui, "Billing", card_one, &billing)) {
-            /* plain label and value pairs: a card inside the card would only add edges */
             cui_box figures{};
             figures.gap = 40;
             figures.wrap = true;
@@ -967,8 +949,6 @@ void page_disclosure(ccui::ContextRef ui) {
     }
 }
 
-/* ---- docs page with a table of contents ---------------------------------- */
-
 void page_reader(ccui::ContextRef ui) {
     static const cui_toc_item toc[] = {
         {"Introduction", "intro", 0},   {"Install", "install", 0},
@@ -1024,8 +1004,6 @@ void page_reader(ccui::ContextRef ui) {
     }
 }
 
-/* ---- data grid and code --------------------------------------------------- */
-
 struct Person {
     char name[48];
     char email[64];
@@ -1066,7 +1044,6 @@ void page_grid(ccui::ContextRef ui) {
     static const char* teams[] = {"Engine", "Design", "Platform", "Docs", "Growth"};
     if (!init) {
         for (int k = 0; k < kPeople; ++k) {
-            /* a cheap hash, so neighbouring rows do not repeat each other */
             std::uint32_t h = static_cast<std::uint32_t>(k) * 2654435761u;
             h ^= h >> 15;
             h *= 2246822519u;
@@ -1285,8 +1262,6 @@ void page_code(ccui::ContextRef ui) {
     ccui::json_view(ui, "broken", "{\"ok\": true, \"oops\": [1, 2,}");
 }
 
-/* ---- conversation and media ------------------------------------------------ */
-
 void make_scene(unsigned char* px, int w, int h, bool color) {
     for (int y = 0; y < h; ++y) {
         for (int x = 0; x < w; ++x) {
@@ -1294,9 +1269,9 @@ void make_scene(unsigned char* px, int w, int h, bool color) {
             const float fy = static_cast<float>(y) / h;
             float r = 0.56f + fy * 0.34f;
             float g = 0.72f + fy * 0.2f;
-            float b = 0.88f + fy * 0.06f; /* clear daytime sky */
+            float b = 0.88f + fy * 0.06f;
             const float sun = (fx - 0.72f) * (fx - 0.72f) * 15.4f +
-                              (fy - 0.24f) * (fy - 0.24f) * 6.0f; /* round at a 1.6 aspect */
+                              (fy - 0.24f) * (fy - 0.24f) * 6.0f;
             if (sun < 0.024f) {
                 r = 1.0f;
                 g = 0.97f;
@@ -1306,12 +1281,12 @@ void make_scene(unsigned char* px, int w, int h, bool color) {
                 0.5f + 0.1f * std::sin(fx * 6.0f + 0.6f) + 0.03f * std::sin(fx * 23.0f);
             const float m2 =
                 0.68f + 0.06f * std::sin(fx * 4.0f + 2.1f) + 0.02f * std::sin(fx * 31.0f);
-            if (fy > m1) { /* far hills in haze */
+            if (fy > m1) {
                 r = 0.5f;
                 g = 0.6f;
                 b = 0.62f - fy * 0.08f;
             }
-            if (fy > m2) { /* near fields */
+            if (fy > m2) {
                 r = 0.3f - (fy - m2) * 0.2f;
                 g = 0.45f - (fy - m2) * 0.25f;
                 b = 0.3f;
@@ -1352,9 +1327,6 @@ void page_social(ccui::ContextRef ui) {
         {"Rosa Delgado", {0xa8, 0x55, 0xf7, 255}, 0, false},
     };
 
-    /* textures belong to one context, so they live in its state store; they are
-     * freed with the state, a few seconds after the page is left, and made
-     * again on the way back */
     CompareTextures& textures =
         ccui::state<CompareTextures>(ui, ccui::make_id(ui, "cmp-textures"));
     if (!textures.before) {
@@ -1637,8 +1609,6 @@ void page_social(ccui::ContextRef ui) {
     }
 }
 
-/* ---- planning ------------------------------------------------------------ */
-
 struct KbCard {
     int id;
     const char* title;
@@ -1807,7 +1777,6 @@ void page_planning(ccui::ContextRef ui) {
             "Drag bars to reschedule, pull either end to change the length. Curves follow "
             "dependencies.");
     static cui_gantt_task tasks[] = {
-        /* no tones: each bar takes its state's color, worked out from its progress and today */
         {"Research", "Maya Okafor", 0, 5, 1.0f, CUI_TONE_NEUTRAL, -1, false, CUI_GANTT_AUTO},
         {"Wireframes", "Aiko Tanaka", 4, 10, 1.0f, CUI_TONE_NEUTRAL, 0, false, CUI_GANTT_AUTO},
         {"Design system", "Rosa Delgado", 8, 17, 0.7f, CUI_TONE_NEUTRAL, 1, false, CUI_GANTT_AUTO},
@@ -1863,8 +1832,6 @@ void page_planning(ccui::ContextRef ui) {
         ccui::toast(ui, month_events[result.event].title, &toast);
     }
 }
-
-/* ---- more charts --------------------------------------------------------- */
 
 void page_viz(ccui::ContextRef ui) {
     static float traffic[7 * 24];
@@ -2198,8 +2165,6 @@ void page_viz(ccui::ContextRef ui) {
     }
 }
 
-/* ---- motion -------------------------------------------------------------- */
-
 void page_motion(ccui::ContextRef ui) {
     static int replay = 0;
     static float peaks[96];
@@ -2500,8 +2465,6 @@ void page_motion(ccui::ContextRef ui) {
     }
 }
 
-/* ---- AI ------------------------------------------------------------------ */
-
 void page_ai(ccui::ContextRef ui) {
     static char draft[512] = {};
     static int model = 0;
@@ -2706,8 +2669,6 @@ void page_ai(ccui::ContextRef ui) {
     }
 }
 
-/* ---- audio ---------------------------------------------------------------- */
-
 void page_audio(ccui::ContextRef ui) {
     static float cutoff = 1800;
     static float resonance = 0.3f;
@@ -2822,9 +2783,6 @@ void page_audio(ccui::ContextRef ui) {
     if (tour >= 0) ccui::tour(ui, "audio-tour", steps, 3, tour);
 }
 
-/* ---- files ---------------------------------------------------------------- */
-
-/* the local disk, or a few made-up files where there is none (the browser build) */
 int files_list(void* user, const char* path, cui_file_entry* out, int cap, char* names,
                std::size_t names_cap, bool hidden) {
     const int n = ccui::fs_list(user, path, out, cap, names, names_cap, hidden);
@@ -2838,7 +2796,6 @@ int files_list(void* user, const char* path, cui_file_entry* out, int cap, char*
     return 6;
 }
 
-/* A made-up project whose files you drag between folders. */
 constexpr int kGtCount = 14;
 struct GtFile {
     const char* name;
@@ -2869,7 +2826,7 @@ const char* gt_label(void* user, int n) {
 bool gt_folder(int n) { return (gt_nodes[n].flags & CUI_TREE_HAS_CHILDREN) != 0; }
 
 void gt_init() {
-    int last[kGtCount + 1]; /* the last child linked so far, per parent (the top level at kGtCount) */
+    int last[kGtCount + 1];
     for (int k = 0; k <= kGtCount; ++k) last[k] = -1;
     gt_root = 0;
     for (int k = 0; k < kGtCount; ++k) {
@@ -2889,7 +2846,6 @@ void gt_init() {
     gt_nodes[7].flags |= CUI_TREE_OPEN;
 }
 
-/* The menu of node n: what a file manager offers on a right click. */
 void gt_menu(ccui::ContextRef ui, int n) {
     const char* name = kGtFiles[n].name;
     if (gt_folder(n)) {
@@ -2970,7 +2926,6 @@ void gt_tree(ccui::ContextRef ui) {
         ccui::data_grid_cell_text(ui, kGtFiles[n].kind);
     }
     const ccui::TreeTableEvents events = table.end();
-    /* every child is linked already: a folder that asks for more (one emptied by a move) has none */
     for (int k = 0; k < events.load_count; ++k)
         gt_nodes[events.load[k]].flags &= ~static_cast<std::uint32_t>(CUI_TREE_LOADING);
     if (events.drop_count > 0) {
@@ -2979,7 +2934,7 @@ void gt_tree(ccui::ContextRef ui) {
                                   target, events.drop_where);
         const int parent =
             events.drop_where == CUI_TREE_DROP_INSIDE ? target : gt_nodes[target].parent;
-        if (parent >= 0) gt_nodes[parent].flags |= CUI_TREE_OPEN; /* keep the moved nodes in view */
+        if (parent >= 0) gt_nodes[parent].flags |= CUI_TREE_OPEN;
         const char* what = events.drop_count == 1 ? kGtFiles[events.dropped[0]].name : nullptr;
         char many[32];
         std::snprintf(many, sizeof many, "%d items", events.drop_count);
@@ -3059,7 +3014,6 @@ void page_files(ccui::ContextRef ui) {
             "select several. Right-click a row, or press Shift+F10, for its menu.");
     gt_tree(ui);
 
-    /* a small shell over the same folder */
     static cui_terminal_buffer term{};
     static char term_text[64 * 1024];
     static cui_terminal_line term_lines[1024];
@@ -3119,8 +3073,6 @@ void page_files(ccui::ContextRef ui) {
     }
     if (tr.interrupt) ccui::toast(ui, "Interrupted");
 }
-
-/* ---- developer tools ----------------------------------------------------- */
 
 static cui_kv_pair kv_pairs[12];
 static int kv_n = -1;
@@ -3511,8 +3463,6 @@ void page_devtools(ccui::ContextRef ui) {
     devtools_keymap(ui);
 }
 
-/* ---- more developer tools ------------------------------------------------ */
-
 static char rx_pattern[128] = "(?<user>[\\w.]+)@(?<host>[\\w-]+)\\.(com|org)";
 static char rx_text[1024] =
     "Contact maya.okafor@example.com or jonas@cui-lib.org for access.\n"
@@ -3838,10 +3788,6 @@ void page_devtools2(ccui::ContextRef ui) {
     devtools2_histogram(ui);
 }
 
-/* ---- instruments --------------------------------------------------------- */
-
-/* one dose of caffeine `t` hours after it, in mg: absorbed in about 45 minutes,
- * then a half-life of five hours */
 float instrument_dose(double t) {
     if (t <= 0) return 0.0f;
     const double ke = std::log(2.0) / 5.0;
@@ -3964,8 +3910,6 @@ void page_instruments(ccui::ContextRef ui) {
                       &display);
 }
 
-/* ---- creative controls ----------------------------------------------- */
-
 void page_creative(ccui::ContextRef ui) {
     static const char* const tag_names[] = {"Pending", "In progress", "Submitted", "In review",
                                             "Success", "Failed",     "Expired"};
@@ -3978,12 +3922,13 @@ void page_creative(ccui::ContextRef ui) {
     static bool picking = false;
     static int variations = 3;
     static int generated = 0;
-    static cui_color palette[5] = {/* plain initializers: a static array cannot hold CUI_RGB's compound literals in MSVC */
-                                   {0xee, 0xf0, 0xf5, 255},
-                                   {0x5c, 0x63, 0x70, 255},
-                                   {0x37, 0xc6, 0xd0, 255},
-                                   {0x1f, 0x3a, 0x5f, 255},
-                                   {0xf2, 0xbd, 0x68, 255}};
+    static cui_color palette[5] = {
+        {0xee, 0xf0, 0xf5, 255},
+        {0x5c, 0x63, 0x70, 255},
+        {0x37, 0xc6, 0xd0, 255},
+        {0x1f, 0x3a, 0x5f, 255},
+        {0xf2, 0xbd, 0x68, 255},
+    };
     static bool locked[5] = {};
     static std::uint32_t palette_seed = 7;
     static int aspect = 1;
@@ -4146,14 +4091,8 @@ void page_creative(ccui::ContextRef ui) {
     }
 }
 
-/* ---- canvas and bars ------------------------------------------------------- */
-
-/* a picture for the result card, made here: a sky, a low sun and soft hills */
-/* the texture belongs to one context, so it lives in that context's state store, freed with it;
- * a cache keyed by the context's address could hand a new context at the same address a
- * texture from one already destroyed */
 cui_texture canvas_picture(ccui::ContextRef ui) {
-    constexpr cui_id kPictureId = 0xCA9A5B1Cu; /* a fixed id: the picture is shared by every page that shows it */
+    constexpr cui_id kPictureId = 0xCA9A5B1Cu;
     ccui::Texture& held = ccui::state<ccui::Texture>(ui, kPictureId);
     if (held) return held.get();
 
@@ -4166,7 +4105,7 @@ cui_texture canvas_picture(ccui::ContextRef ui) {
     for (int y = 0; y < H; y++) {
         for (int x = 0; x < W; x++) {
             float acc[3] = {0, 0, 0};
-            for (int s = 0; s < 4; s++) { /* four samples a pixel, for smooth edges */
+            for (int s = 0; s < 4; s++) {
                 const float fx = static_cast<float>(x) + 0.25f + 0.5f * static_cast<float>(s & 1);
                 const float fy = static_cast<float>(y) + 0.25f + 0.5f * static_cast<float>(s >> 1);
                 const float v = fy / H;
@@ -4304,8 +4243,6 @@ void page_canvas(ccui::ContextRef ui) {
         collaborators[2].name = "Mario";
         collaborators[2].tone = CUI_TONE_ROSE;
 
-        /* the app would send positions from the network; here each person picks a new spot
-         * every couple of seconds */
         const double now = ccui::time(ui);
         for (int k = 0; k < 3; k++) {
             const auto step = static_cast<unsigned>(now / (1.6 + 0.4 * k));
@@ -4417,7 +4354,7 @@ void page_canvas(ccui::ContextRef ui) {
         static const int start_links[4][3] = {{1, 0, 1}, {2, 0, 2}, {3, 0, 3}, {4, 3, 4}};
         static idea ideas[IDEAS];
         static int links[LINKS][3], link_n, next_link, idea_n;
-        static char notes[LINKS + 1][32];   /* each line's label, by link id */
+        static char notes[LINKS + 1][32];
         static bool boots = true, jacket, camera, started;
         static ccui::NodeView board_view = {10, 10, 1};
         ccui::ButtonOptions again_opts{};
@@ -4446,7 +4383,7 @@ void page_canvas(ccui::ContextRef ui) {
             {
                 auto board_scope = ccui::board(ui, "board-trip", board_view, &board_opts);
                 if (board_scope) {
-                    int id;   /* deletions first, so a deleted idea is not built in this frame */
+                    int id;
                     while (ccui::board_item_deleted(ui, id))
                         if (id >= 0 && id < IDEAS) ideas[id].alive = false;
                     while (ccui::board_link_removed(ui, id))
@@ -4497,12 +4434,10 @@ void page_canvas(ccui::ContextRef ui) {
                             links[link_n][2] = to;
                             link_n++;
                         }
-                    /* a line dropped on empty space, or a double click there: a new idea,
-                     * joined to where the line came from */
                     bool dropped;
                     while ((dropped = ccui::board_link_dropped(ui, from, x, y)) ||
                            ccui::board_activated(ui, id, x, y)) {
-                        if (!dropped && id >= 0) continue;   /* a double click on an idea */
+                        if (!dropped && id >= 0) continue;
                         if (idea_n >= IDEAS) continue;
                         idea* d = &ideas[idea_n];
                         std::memset(d, 0, sizeof *d);
@@ -4551,8 +4486,6 @@ void page_canvas(ccui::ContextRef ui) {
                     }
                 }
             }
-            /* fit frames the ideas where they are now; one whose height follows its content
-             * counts about 90 tall */
             float fx0 = 1e9f, fy0 = 1e9f, fx1 = -1e9f, fy1 = -1e9f;
             for (int i = 0; i < idea_n; i++) {
                 if (!ideas[i].alive) continue;
@@ -4597,7 +4530,7 @@ void page_canvas(ccui::ContextRef ui) {
         cui_box picture_column{};
         picture_column.gap = 10;
         picture_column.align = CUI_ALIGN_CENTER;
-        picture_column.min_width = 360; /* room for the whole action bar */
+        picture_column.min_width = 360;
         {
             auto column_scope = ccui::column(ui, picture_column);
 
@@ -4701,10 +4634,6 @@ void page_canvas(ccui::ContextRef ui) {
     }
 }
 
-/* ---- voice ---------------------------------------------------------------- */
-
-/* A stand-in for a microphone: words with pauses between them. The page measures it
- * 20 times a second, as an app would read its audio input. */
 float voice_noise(float t, float s) {
     return (std::sin(t * 1.7f + s) * 0.5f + std::sin(t * 3.1f + s * 2.3f) * 0.3f +
             std::sin(t * 7.3f + s * 0.7f) * 0.2f) *
@@ -4717,8 +4646,8 @@ float voice_level(float t, float s) {
            (0.28f + voice_noise(t * 2.4f, s) * 0.72f);
 }
 
-constexpr float kVoiceRate = 20.0f; /* levels a second */
-constexpr int kVoiceMax = 600;      /* thirty seconds */
+constexpr float kVoiceRate = 20.0f;
+constexpr int kVoiceMax = 600;
 
 struct VoiceMessage {
     float levels[64];
@@ -4726,7 +4655,6 @@ struct VoiceMessage {
     bool mine;
 };
 
-/* a spoken conversation that plays in a loop: you ask, it thinks (no sound) and answers */
 struct VoiceTurn {
     cui_voice_owner who;
     float seconds;
@@ -4776,7 +4704,7 @@ void page_voice(ccui::ContextRef ui) {
     const double now = ccui::time(ui);
     const float dt = last < 0 ? 0.0f : static_cast<float>(now - last);
     last = now;
-    if (msg_n == 0) { /* a message that came in earlier */
+    if (msg_n == 0) {
         VoiceMessage* m = &msgs[msg_n++];
         for (int k = 0; k < 64; k++)
             m->levels[k] = (0.2f + voice_noise(k * 0.3f, 0.4f) * 0.8f) *
@@ -4784,7 +4712,6 @@ void page_voice(ccui::ContextRef ui) {
         m->note = cui_voice_note{m->levels, 64, 0, 9, 1, false};
     }
 
-    /* measure the "microphone" and the call 20 times a second */
     while (next_level <= now) {
         const auto t = static_cast<float>(next_level);
         if (recording && take_n < kVoiceMax) take[take_n++] = 0.85f * voice_level(t * 1.1f, 1.7f);
@@ -4805,7 +4732,7 @@ void page_voice(ccui::ContextRef ui) {
                 : voice_level(t * 1.4f, 5);
         next_level += 1.0 / kVoiceRate;
     }
-    if (next_level - now > 1) next_level = now; /* after a pause, start from now */
+    if (next_level - now > 1) next_level = now;
 
     section(ui, "Voice messages",
             "Press the microphone to record: the strip scrolls with the level. Cancel throws the "
@@ -4819,7 +4746,7 @@ void page_voice(ccui::ContextRef ui) {
 
         for (int k = 0; k < msg_n; k++) {
             VoiceMessage* m = &msgs[k];
-            if (m->note.playing) { /* the "player": the page plays nothing, it only moves the position */
+            if (m->note.playing) {
                 m->note.position += dt * (m->note.speed > 0 ? m->note.speed : 1);
                 if (m->note.position >= m->note.duration) {
                     m->note.position = 0;
@@ -4857,11 +4784,11 @@ void page_voice(ccui::ContextRef ui) {
                 msg_n--;
             }
             VoiceMessage* m = &msgs[msg_n++];
-            ccui::voice_resample(take, take_n, m->levels, 64); /* a short waveform kept with the message */
+            ccui::voice_resample(take, take_n, m->levels, 64);
             m->note = cui_voice_note{m->levels, 64, 0,
                                      static_cast<float>(take_n) / kVoiceRate, 1, false};
             m->mine = true;
-            for (int k = 0; k < msg_n; k++) msgs[k].note.levels = msgs[k].levels; /* moved by the memmove */
+            for (int k = 0; k < msg_n; k++) msgs[k].note.levels = msgs[k].levels;
         }
         if (event & CUI_COMPOSER_SEND) draft[0] = 0;
         if (recording) ccui::request_wakeup(ui, 1.0f / kVoiceRate);
@@ -4873,7 +4800,6 @@ void page_voice(ccui::ContextRef ui) {
     float into;
     const int turn_index = voice_turn_at(static_cast<float>(now - call_start), &into);
     const VoiceTurn* current = &kVoiceScript[turn_index];
-    /* a turn is only listed after a thinking one when the last thing said was before it */
     const VoiceTurn* said = current->thinking ? &kVoiceScript[turn_index - 1] : current;
     const cui_voice_state state = current->thinking ? CUI_VOICE_THINKING
                                   : current->who == CUI_VOICE_REPLY ? CUI_VOICE_SPEAKING
@@ -4934,8 +4860,6 @@ void page_voice(ccui::ContextRef ui) {
     }
 }
 
-/* ---- registry ------------------------------------------------------------ */
-
 struct MorePage {
     const char* name;
     const char* icon;
@@ -4966,7 +4890,7 @@ const MorePage kMorePages[] = {
     {"Voice", CUI_ICON_MIC, page_voice},
 };
 
-} // namespace
+}
 
 int more_count() { return static_cast<int>(sizeof kMorePages / sizeof kMorePages[0]); }
 
@@ -4980,9 +4904,8 @@ const char* more_icon(int page) {
 
 void more_page(ccui::ContextRef ui, int page) {
     if (page < 0 || page >= more_count()) return;
-    /* ids on different pages never meet */
     auto id = ccui::id_scope(ui, kMorePages[page].name);
     kMorePages[page].function(ui);
 }
 
-} // namespace gallery
+}

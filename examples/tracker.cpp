@@ -1,9 +1,3 @@
-/* Issue tracker: grouped issue list, custom status and priority glyphs,
- * a detail pane with properties and activity. Dark by default. Narrower
- * windows open the detail in a sheet, and a phone keeps the sidebar in a
- * drawer.
- *
- * The CCUI port of CUI/examples/tracker.c. */
 #include <ccui/app.hpp>
 #include <ccui/ccui.hpp>
 
@@ -62,12 +56,10 @@ struct AppState {
     bool palette = false;
     char comment[256] = {};
     bool subscribed = false;
-    int panes = 0;              /* 3, 2 or 1, from the window width */
-    bool drawer = false;        /* the sidebar when it does not fit */
-    bool sheet = false;         /* the detail when it does not fit */
+    int panes = 0;
+    bool drawer = false;
+    bool sheet = false;
 };
-
-/* --- custom glyphs ------------------------------------------------------ */
 
 struct StatusGlyph {
     int status;
@@ -83,14 +75,14 @@ void paint_status(cui_ctx* ui, cui_rect r, void* user) {
     const cui_color accent = cui_token_color(ui, CUI_TOKEN_ACCENT);
     const float tau = 6.2831853f;
     switch (g->status) {
-    case ST_BACKLOG:   /* dashed ring */
+    case ST_BACKLOG:
         for (int i = 0; i < 8; i++)
             cui_draw_arc(ui, c, rad, tau * i / 8 + 0.12f, tau * (i + 1) / 8 - 0.12f, 1.5f, muted);
         break;
     case ST_TODO:
         cui_draw_arc(ui, c, rad, 0.0f, tau, 1.5f, cui_token_color(ui, CUI_TOKEN_TEXT_SECONDARY));
         break;
-    case ST_PROGRESS:  /* ring with a half pie */
+    case ST_PROGRESS:
     case ST_REVIEW: {
         const cui_color col = g->status == ST_PROGRESS ? warn : accent;
         const float frac = g->status == ST_PROGRESS ? 0.5f : 0.75f;
@@ -102,7 +94,6 @@ void paint_status(cui_ctx* ui, cui_rect r, void* user) {
             const float a = -tau / 4 + tau * frac * i / 32;
             pts[n++] = cui_vec2{c.x + std::cos(a) * (rad - 3.0f), c.y + std::sin(a) * (rad - 3.0f)};
         }
-        /* the pie is not convex for frac > 0.5: draw it as two halves */
         if (frac <= 0.5f) {
             cui_draw_polygon(ui, pts, n, col);
         } else {
@@ -164,7 +155,6 @@ void priority_icon(ccui::ContextRef ui, const char* id, int priority) {
     cui_canvas(ui.get(), id, CUI_PX(16), CUI_PX(16), paint_priority, &g, sizeof g);
 }
 
-/* A full-width hover/selection background behind a row of components. */
 struct RowBg {
     bool hovered;
     bool selected;
@@ -191,7 +181,6 @@ bool row_background(ccui::ContextRef ui, const char* id, bool selected, float ra
     return res.clicked;
 }
 
-/* Defined in the C example, and unused there too. */
 [[maybe_unused]] void team_dot(ccui::ContextRef ui, cui_color c) {
     cui_box opts{};
     opts.width = CUI_PX(16);
@@ -203,8 +192,6 @@ bool row_background(ccui::ContextRef ui, const char* id, bool selected, float ra
     opts.justify = CUI_JUSTIFY_CENTER;
     auto scope = ccui::box(ui, opts);
 }
-
-/* --- panes -------------------------------------------------------------- */
 
 void sidebar(ccui::ContextRef ui, AppState& s, bool drawer) {
     cui_box root{};
@@ -425,7 +412,7 @@ void issue_row(ccui::ContextRef ui, AppState& s, int i) {
             title.nowrap = true;
             ccui::text(ui, it->title, &title);
 
-            if (s.panes > 1) {   /* a phone keeps the title, the status and who has it */
+            if (s.panes > 1) {
                 for (int l = 0; l < 2; l++) {
                     if (it->labels[l]) {
                         ccui::BadgeOptions badge{};
@@ -887,7 +874,7 @@ void frame(ccui::ContextRef ui, AppState& s) {
     }
 }
 
-}  // namespace
+}
 
 int main() {
     AppState state;

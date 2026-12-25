@@ -1,6 +1,3 @@
-/* The smallest CCUI app: a column, some text, a switch and a button.
- *
- * The C version of this example is CUI/examples/hello.c. */
 #include <ccui/app.hpp>
 #include <ccui/ccui.hpp>
 

@@ -1,10 +1,3 @@
-/* Caffeine: how much is still in you at bedtime. Drag a cup along the time axis,
- * click the chart to add one, double-click a cup to remove it, and the curve,
- * the peak and the verdict follow. It shows the instrument components together:
- * a dot-matrix chart with annotations, an event track under it, readouts and a
- * dot-matrix display.
- *
- * This is the CCUI port of CUI/examples/caffeine.c. */
 #include <ccui/app.hpp>
 #include <ccui/components.hpp>
 
@@ -14,23 +7,21 @@
 namespace {
 
 constexpr int kMaxCups = 12;
-constexpr int kSamples = 145;         /* every 10 minutes from 06:00 to 06:00 */
+constexpr int kSamples = 145;
 constexpr double kDayStart = 6.0;
 constexpr double kDayEnd = 30.0;
 constexpr double kBedtime = 23.0;
-constexpr float kLimitMg = 50.0f;     /* what still lets you fall asleep, for this example */
+constexpr float kLimitMg = 50.0f;
 constexpr double kCupMg = 95.0;
-constexpr double kHalfLife = 5.0;     /* hours */
+constexpr double kHalfLife = 5.0;
 
 struct AppState {
-    double cups[kMaxCups] = {8.0, 10.75, 12.25};   /* hours since midnight, sorted by the event track */
+    double cups[kMaxCups] = {8.0, 10.75, 12.25};
     int count = 3;
     int selected = 2;
-    float curve[kMaxCups][kSamples] = {};          /* each cup's share, one series per cup */
+    float curve[kMaxCups][kSamples] = {};
 };
 
-/* one cup's caffeine at `t` hours after drinking it: absorbed over about 45
- * minutes, then cleared with a half-life of five hours */
 double cup_level(double t) {
     if (t <= 0) return 0.0;
     const double ke = std::log(2.0) / kHalfLife;
@@ -53,7 +44,6 @@ const char* clock_text(char* buf, std::size_t cap, double h) {
 void frame(ccui::ContextRef ui, AppState& a) {
     char t1[16], t2[16], line1[64], line2[64], verdict[64];
 
-    /* the model: every cup's curve, the total's peak and what is left at bedtime */
     double peak = 0.0, peak_at = kDayStart;
     for (int s = 0; s < kSamples; ++s) {
         const double at = kDayStart + (kDayEnd - kDayStart) * s / (kSamples - 1);
@@ -69,7 +59,6 @@ void frame(ccui::ContextRef ui, AppState& a) {
     }
     const double at_bed = level_at(a.cups, a.count, kBedtime);
 
-    /* the verdict: the latest time the last cup could be drunk and still be under the line */
     if (a.count == 0) {
         std::snprintf(verdict, sizeof verdict, "NO CUPS YET");
     } else if (level_at(a.cups, a.count - 1, kBedtime) > kLimitMg) {
@@ -151,7 +140,6 @@ void frame(ccui::ContextRef ui, AppState& a) {
                 ccui::readout(ui, "AT BED", line2, &bed_opts);
             }
 
-            /* the chart: one series per cup, the selected one in the accent color */
             ccui::DotSeries series[kMaxCups];
             for (int c = 0; c < a.count; ++c)
                 series[c] = ccui::DotSeries{a.curve[c], nullptr, c == a.selected};
@@ -184,7 +172,6 @@ void frame(ccui::ContextRef ui, AppState& a) {
                 const ccui::DotChartResult r =
                     ccui::dot_chart(ui, "level", series, a.count, kSamples, &chart);
 
-                /* a click on the chart pours a cup there */
                 if (r.clicked && a.count < kMaxCups) {
                     const double at = std::floor(r.x * 4 + 0.5) / 4;
                     a.cups[a.count++] = at;
@@ -216,7 +203,7 @@ void frame(ccui::ContextRef ui, AppState& a) {
     }
 }
 
-} // namespace
+}
 
 int main() {
     AppState state;

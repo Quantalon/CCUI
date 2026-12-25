@@ -1,9 +1,3 @@
-/* Personal finance: top navigation, a balance chart, a painted payment card,
- * budgets, savings goals and recent transactions. Dark by default. The cards
- * wrap onto new lines as the window narrows; on a phone the tabs get a line
- * of their own.
- *
- * This is the CCUI port of CUI/examples/finance.c. */
 #include <ccui/app.hpp>
 #include <ccui/ccui.hpp>
 
@@ -46,8 +40,6 @@ struct Budget {
     float total;
 };
 
-/* --- the payment card ---------------------------------------------------- */
-
 struct CardPaint {
     bool frozen;
 };
@@ -60,7 +52,6 @@ void paint_card(cui_ctx* ui, cui_rect r, void* user) {
     cui_draw_rect_gradient(ui, r, rad, CUI_RGB(0x1f6f5c), CUI_RGB(0x0b2a24));
     {
         auto clip = ccui::clip(ctx, r);
-        /* printed rings, like the guilloche on a real card; no glow */
         cui_draw_arc(ui, cui_vec2{r.x + r.w * 0.92f, r.y + r.h * 1.05f}, r.h * 0.75f, 0.0f, 6.2831853f, 1.0f,
                      CUI_RGBA(0xffffff1c));
         cui_draw_arc(ui, cui_vec2{r.x + r.w * 0.92f, r.y + r.h * 1.05f}, r.h * 0.55f, 0.0f, 6.2831853f, 1.0f,
@@ -72,7 +63,6 @@ void paint_card(cui_ctx* ui, cui_rect r, void* user) {
     const cui_color soft = CUI_RGBA(0xffffffb0);
     cui_draw_text(ui, CUI_FONT_DISPLAY, 17.0f, cui_vec2{r.x + 24.0f, r.y + 22.0f}, white, "Halden", -1);
     cui_draw_icon(ui, CUI_ICON_WIFI, cui_rect{r.x + r.w - 48.0f, r.y + 16.0f, 28.0f, 28.0f}, 18.0f, soft);
-    /* chip */
     cui_rect chip{r.x + 24.0f, r.y + r.h * 0.40f, 40.0f, 30.0f};
     cui_draw_rect_gradient(ui, chip, CUI_CORNERS(6.0f), CUI_RGB(0xf3d58a), CUI_RGB(0xb8913f));
     cui_draw_line(ui, cui_vec2{chip.x, chip.y + 15.0f}, cui_vec2{chip.x + 40.0f, chip.y + 15.0f}, 1.0f,
@@ -91,8 +81,6 @@ void paint_card(cui_ctx* ui, cui_rect r, void* user) {
         cui_draw_icon(ui, CUI_ICON_LOCK, r, 28.0f, white);
     }
 }
-
-/* --- pieces --------------------------------------------------------------- */
 
 bool compact(ccui::ContextRef ui) {
     return ccui::viewport_size(ui).x < 900.0f;
@@ -238,7 +226,6 @@ void balance_card(ccui::ContextRef ui, AppState& s) {
             ccui::segmented(ui, "range", ranges, 4, s.range, &range);
         }
 
-        /* The C example also fills a second series and draws only the first. */
         cui_series series[2] = {};
         series[0].name = "Balance";
         series[0].values = balance;
@@ -468,7 +455,6 @@ void budgets_card(ccui::ContextRef ui) {
                     ccui::text(ui, amounts, &amount);
                 }
 
-                /* one rule for every budget: over is red, the last tenth is amber, the rest is plain */
                 const float v = budgets[i].used / budgets[i].total;
                 const cui_tone tone =
                     v > 1.0f ? CUI_TONE_DANGER : v >= 0.9f ? CUI_TONE_WARNING : CUI_TONE_NEUTRAL;
@@ -637,7 +623,6 @@ void transactions_card(ccui::ContextRef ui) {
                     ccui::text(ui, t.when, &when);
                 }
 
-                /* a phone keeps the merchant and the amount */
                 if (ccui::viewport_size(ui).x >= 560.0f) ccui::badge(ui, t.category);
 
                 char amount[32];
@@ -768,7 +753,7 @@ void frame(ccui::ContextRef ui, AppState& s) {
     }
 }
 
-}  // namespace
+}
 
 int main() {
     AppState state;
