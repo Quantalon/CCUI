@@ -9,6 +9,7 @@ cmake-build-*/
 .vscode/
 *.vcxproj*
 *.sln
+.idea/
 
 # Local artifacts
 *.log

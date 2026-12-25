@@ -1,7 +1,8 @@
 /*
  * CCUI tests: ownership, scopes, strings, state, textures and byte-identical
- * parity with the raw C API, including the CUI 1.4 instruments and the CUI 1.5
- * dither components, plus a build of every component wrapper CUI 1.5 added.
+ * parity with the raw C API, including the CUI 1.4 instruments, the CUI 1.5
+ * dither components and the CUI 1.6 board and title bar, plus a build of every
+ * component wrapper CUI 1.5 and 1.6 added.
  */
 #include <ccui/ccui.hpp>
 #include <ccui/components.hpp>
@@ -268,6 +269,91 @@ void dither_scene_ccui(ccui::ContextRef ui) {
     chart.stacked = true;
     chart.height = 120;
     ccui::line_chart(ui, "dither-area", series, 2, &chart);
+}
+
+/* The CUI 1.6 board and title bar, built through the raw C API and through
+ * CCUI. Pan and zoom start at the same place on both sides. */
+void board_scene_c(cui_ctx* ui) {
+    cui_node_view view = {0.0f, 0.0f, 1.0f};
+    cui_rect alpha = {16.0f, 16.0f, 140.0f, 0.0f};
+    cui_rect beta = {190.0f, 80.0f, 140.0f, 0.0f};
+
+    cui_board_opts board{};
+    board.height = CUI_PX(220);
+    board.minimap = true;
+    board.snap = 8.0f;
+    if (cui_board_begin_ex(ui, "board", &view, &board)) {
+        cui_board_item_opts item{};
+        item.tone = CUI_TONE_INFO;
+        if (cui_board_item_begin_ex(ui, 1, &alpha, &item)) {
+            cui_text_ex(ui, "Alpha", nullptr);
+            cui_board_item_end(ui);
+        }
+        item.tone = CUI_TONE_TEAL;
+        if (cui_board_item_begin_ex(ui, 2, &beta, &item)) {
+            cui_text_ex(ui, "Beta", nullptr);
+            cui_board_item_end(ui);
+        }
+        cui_board_link_opts link{};
+        link.path = CUI_BOARD_ELBOW;
+        link.dash = CUI_BOARD_DASHED;
+        link.start_cap = CUI_BOARD_CAP_DOT;
+        link.end_cap = CUI_BOARD_CAP_ARROW;
+        link.label = "makes";
+        link.width = 2.0f;
+        (void)cui_board_link_ex(ui, 10, 1, 2, &link);
+        cui_board_end(ui);
+    }
+
+    cui_title_bar_opts bar{};
+    bar.icon = CUI_ICON_NOTEBOOK_PEN;
+    bar.title = "Board";
+    cui_title_bar_begin(ui, "title", &bar);
+    cui_text_ex(ui, "Controls", nullptr);
+    cui_title_bar_end(ui);
+}
+
+void board_scene_ccui(ccui::ContextRef ui) {
+    ccui::NodeView view = {0.0f, 0.0f, 1.0f};
+    cui_rect alpha = {16.0f, 16.0f, 140.0f, 0.0f};
+    cui_rect beta = {190.0f, 80.0f, 140.0f, 0.0f};
+
+    ccui::BoardOptions board{};
+    board.height = CUI_PX(220);
+    board.minimap = true;
+    board.snap = 8.0f;
+    {
+        auto scope = ccui::board(ui, "board", view, &board);
+        if (scope) {
+            ccui::BoardItemOptions item{};
+            item.tone = CUI_TONE_INFO;
+            {
+                auto first = ccui::board_item(ui, 1, alpha, &item);
+                if (first) ccui::text(ui, "Alpha");
+            }
+            item.tone = CUI_TONE_TEAL;
+            {
+                auto second = ccui::board_item(ui, 2, beta, &item);
+                if (second) ccui::text(ui, "Beta");
+            }
+            ccui::BoardLinkOptions link{};
+            link.path = CUI_BOARD_ELBOW;
+            link.dash = CUI_BOARD_DASHED;
+            link.start_cap = CUI_BOARD_CAP_DOT;
+            link.end_cap = CUI_BOARD_CAP_ARROW;
+            link.label = "makes";
+            link.width = 2.0f;
+            (void)ccui::board_link(ui, 10, 1, 2, &link);
+        }
+    }
+
+    ccui::TitleBarOptions bar{};
+    bar.icon = CUI_ICON_NOTEBOOK_PEN;
+    bar.title = "Board";
+    {
+        auto scope = ccui::title_bar(ui, "title", &bar);
+        ccui::text(ui, "Controls");
+    }
 }
 
 template <class Scene>
@@ -542,6 +628,47 @@ void test_dither_parity() {
             std::size_t first = 0;
             while (first < raw.size() && raw[first] == wrapped[first]) ++first;
             std::fprintf(stderr, "first differing dither pixel byte: %zu\n", first);
+        }
+    }
+}
+
+void test_board_parity() {
+    ccui::SwRenderer sw_c;
+    ccui::SwRenderer sw_ccui;
+    sw_c.set_threads(1);
+    sw_ccui.set_threads(1);
+
+    cui_ctx_desc desc_c{};
+    desc_c.renderer = sw_c.iface();
+    cui_ctx_desc desc_ccui{};
+    desc_ccui.renderer = sw_ccui.iface();
+
+    auto maybe_c = ccui::Context::try_create(desc_c);
+    auto maybe_ccui = ccui::Context::try_create(desc_ccui);
+    CHECK(maybe_c.has_value());
+    CHECK(maybe_ccui.has_value());
+    if (!maybe_c || !maybe_ccui) return;
+
+    ccui::Context ui_c = std::move(*maybe_c);
+    ccui::Context ui_ccui = std::move(*maybe_ccui);
+
+    constexpr int width = 480;
+    constexpr int height = 400;
+
+    const auto raw = render_scene(
+        ui_c, sw_c, [](ccui::ContextRef ui) { board_scene_c(ui.get()); }, width, height);
+    const auto wrapped = render_scene(
+        ui_ccui, sw_ccui, [](ccui::ContextRef ui) { board_scene_ccui(ui); }, width, height);
+
+    CHECK(raw.size() == wrapped.size());
+    CHECK(!raw.empty());
+    if (raw.size() == wrapped.size() && !raw.empty()) {
+        const bool same = std::memcmp(raw.data(), wrapped.data(), raw.size()) == 0;
+        CHECK(same);
+        if (!same) {
+            std::size_t first = 0;
+            while (first < raw.size() && raw[first] == wrapped[first]) ++first;
+            std::fprintf(stderr, "first differing board pixel byte: %zu\n", first);
         }
     }
 }
@@ -854,11 +981,234 @@ void test_cui_15_wrappers() {
     }
 }
 
+/* Builds every wrapper CUI 1.6 added and checks the observable frame helpers
+ * and the board, title bar and table guards. */
+void test_cui_16_wrappers() {
+    ccui::SwRenderer sw;
+    sw.set_threads(1);
+    cui_ctx_desc desc{};
+    desc.renderer = sw.iface();
+    auto maybe = ccui::Context::try_create(desc);
+    CHECK(maybe.has_value());
+    if (!maybe) return;
+    ccui::Context ui = std::move(*maybe);
+    ccui::ContextRef ref = ui.ref();
+    cui_set_viewport(ui.get(), 520.0f, 900.0f, 1.0f);
+
+    {
+        ccui::Frame frame(ui);
+
+        CHECK(!ccui::is_click_on_press(ref));
+        ccui::set_click_on_press(ref, true);
+        CHECK(ccui::is_click_on_press(ref));
+        {
+            auto scope = ccui::click_on_press_scope(ref, false);
+            CHECK(!ccui::is_click_on_press(ref));
+        }
+        CHECK(ccui::is_click_on_press(ref));
+        ccui::set_click_on_press(ref, false);
+        CHECK(!ccui::is_click_on_press(ref));
+
+        ccui::focus_id(ref, ccui::make_id(ref, "search"));
+        ccui::focus_id(ref, 0);
+        (void)ccui::font_add_system_fallback(ref);
+        CHECK(ccui::title_bar_hit_test(ref, 10.0f, 10.0f) == CUI_TITLE_BAR_NONE);
+
+        const char* const query = ccui::command_palette_query(ref);
+        CHECK(query != nullptr && query[0] == '\0');
+
+        static ccui::WindowFrame frame_state{};
+        static ccui::WindowButton window_button = CUI_WINDOW_BUTTON_CLOSE;
+        CHECK(!frame_state.maximized && !frame_state.resizable);
+        CHECK(window_button == CUI_WINDOW_BUTTON_CLOSE);
+        static_assert(static_cast<int>(CUI_BOARD_CAP_DOT) > 0, "board cap enum");
+        static_assert(sizeof(ccui::ScrollBlit) > 0, "scroll blit type");
+    }
+
+    ccui::Frame frame(ui);
+    {
+        ccui::TabsOptions tabs_opts{};
+        static const char* const badges[] = {"3", "", "12"};
+        tabs_opts.badges = badges;
+        tabs_opts.size = CUI_SIZE_SM;
+        int tab = 0;
+        (void)ccui::tabs(ref, "badged", {"All", "Mine", "Shared"}, tab, &tabs_opts);
+
+        ccui::MetricOptions metric{};
+        metric.color = CUI_COLOR_DANGER;
+        ccui::metric(ref, "Open incidents", "4", &metric);
+    }
+
+    {
+        ccui::TableColumn columns[2] = {};
+        columns[0].title = "Name";
+        columns[0].descending_first = true;
+        columns[1].title = "Count";
+        columns[1].width = CUI_PX(80);
+        ccui::TableOptions opts{};
+        opts.plain = true;
+        opts.height = CUI_PX(140);
+        {
+            auto table = ccui::table(ref, "table", columns, 2, &opts);
+            CHECK(table.active());
+            if (table) {
+                bool open = true;
+                ccui::TableGroupRowOptions group{};
+                group.disabled = false;
+                (void)ccui::table_group_row(ref, open, &group);
+                (void)ccui::table_row(ref, false);
+                ccui::table_reveal_row(ref, 0);
+                ccui::table_cell(ref);
+                ccui::table_cell_text(ref, "Alpha");
+                ccui::table_cell(ref);
+                ccui::table_cell_text(ref, "1");
+            }
+        }
+    }
+
+    {
+        ccui::JsonOptions opts{};
+        opts.max_nodes = 16;
+        opts.plain = true;
+        (void)ccui::json_view(ref, "json", R"({"items":[{"name":"Alpha"}]})", &opts);
+        (void)ccui::json_view_selected_path(ref, "json");
+        (void)ccui::json_view_selected_value(ref, "json");
+    }
+
+    {
+        ccui::TitleBarOptions opts{};
+        opts.icon = CUI_ICON_NOTEBOOK_PEN;
+        opts.title = "Workspace";
+        opts.no_border = true;
+        {
+            auto bar = ccui::title_bar(ref, "title", &opts);
+            CHECK(bar.active());
+            ccui::text(ref, "Title bar");
+        }
+    }
+
+    {
+        ccui::NodeView view = {0.0f, 0.0f, 1.0f};
+        cui_rect alpha = {16.0f, 16.0f, 140.0f, 0.0f};
+        cui_rect beta = {190.0f, 80.0f, 140.0f, 0.0f};
+        char label[16] = "edited";
+        ccui::BoardOptions opts{};
+        opts.height = CUI_PX(220);
+        opts.minimap = true;
+        opts.snap = 8.0f;
+        opts.drag_selects = true;
+        opts.read_only = true;
+        {
+            auto board = ccui::board(ref, "board-test", view, &opts);
+            CHECK(board.active());
+            if (board) {
+                int id = -1;
+                float x = 0.0f, y = 0.0f;
+                int from = 0, to = 0;
+                while (ccui::board_item_deleted(ref, id)) {}
+                while (ccui::board_link_removed(ref, id)) {}
+                while (ccui::board_label_changed(ref, id)) {}
+                while (ccui::board_link_created(ref, from, to)) {}
+                while (ccui::board_link_dropped(ref, from, x, y)) {}
+                while (ccui::board_activated(ref, id, x, y)) {}
+
+                ccui::BoardItemOptions item{};
+                item.tone = CUI_TONE_INFO;
+                {
+                    auto first = ccui::board_item(ref, 1, alpha, &item);
+                    if (first) ccui::text(ref, "Alpha");
+                }
+                item.tone = CUI_TONE_TEAL;
+                item.radius = -1.0f;
+                {
+                    auto second = ccui::board_item(ref, 2, beta, &item);
+                    if (second) ccui::text(ref, "Beta");
+                }
+                (void)ccui::board_selected(ref, 1);
+
+                ccui::BoardLinkOptions link{};
+                link.path = CUI_BOARD_ELBOW;
+                link.dash = CUI_BOARD_DOTTED;
+                link.start_cap = CUI_BOARD_CAP_DOT;
+                link.end_cap = CUI_BOARD_CAP_ARROW;
+                link.label_edit = label;
+                link.label_cap = sizeof label;
+                link.width = 2.0f;
+                (void)ccui::board_link(ref, 10, 1, 2, &link);
+            }
+        }
+        ccui::BoardTarget target{};
+        {
+            auto menu = ccui::board_menu(ref, "board-test", target);
+            CHECK(!menu);
+        }
+    }
+
+    {
+        ccui::MetricOptions metric{};
+        metric.color = CUI_COLOR_DANGER;
+        ccui::metric(ref, "Warnings", "2", &metric);
+
+        ccui::JsonOptions json{};
+        json.max_nodes = 8;
+        json.plain = true;
+        (void)ccui::json_view(ref, "json-plain", "{}", &json);
+
+        ccui::GanttOptions gantt{};
+        gantt.plain = true;
+        ccui::GanttTask tasks[1] = {};
+        tasks[0].name = "Task";
+        tasks[0].start = 0;
+        tasks[0].end = 2;
+        (void)ccui::gantt(ref, "gantt-plain", tasks, 1, ccui::date_today(), 4, &gantt);
+
+        ccui::WeekOptions week{};
+        week.plain = true;
+        (void)ccui::week_calendar(ref, "week-plain", ccui::date_today(), nullptr, 0, &week);
+
+        ccui::CoverageOptions coverage{};
+        coverage.plain = true;
+        coverage.height = 80.0f;
+        static const ccui::CoverageFile file = {"core.c", 20, 16, 0, 0, 3, 2};
+        (void)ccui::coverage(ref, "coverage-plain", &file, 1, &coverage);
+
+        ccui::GraphOptions graph{};
+        graph.plain = true;
+        graph.height = 100.0f;
+        static const ccui::GraphNode nodes[2] = {{"A", nullptr, CUI_TONE_NEUTRAL},
+                                                {"B", nullptr, CUI_TONE_NEUTRAL}};
+        ccui::GraphEdge edge{};
+        edge.from = 0;
+        edge.to = 1;
+        edge.weight = 2.0f;
+        edge.label = "uses";
+        edge.style = CUI_GRAPH_EDGE_DASHED;
+        edge.tone = CUI_TONE_INFO;
+        (void)ccui::graph_view(ref, "graph-plain", nodes, 2, &edge, 1, &graph);
+    }
+
+    frame.end();
+    const ccui::DrawDataView data = ccui::draw_data(ref);
+    CHECK(data);
+    CHECK(data.scroll_blit_count() >= 0);
+    (void)data.scroll_blits();
+
+    {
+        const ccui::Texture empty = ccui::Texture::load_memory(ref, "not an image", 12);
+        CHECK(!empty);
+        const ccui::Texture no_data = ccui::Texture::load_memory(ref, nullptr, 0);
+        CHECK(!no_data);
+    }
+}
+
 #ifdef CCUI_TEST_APP
 void test_app_compile_only() {    cui_app_desc desc{};
     desc.hidden = true;
     desc.continuous = true;
     desc.renderer = CUI_RENDERER_SOFTWARE;
+    desc.custom_title_bar = true;
+    desc.load_system_cjk = true;
+    desc.fullscreen = true;
 
     auto frame = [](ccui::ContextRef) {};
     if (false) {
@@ -870,6 +1220,45 @@ void test_app_compile_only() {    cui_app_desc desc{};
     if (false) {
         const int result = ccui::run(desc, frame_with_app);
         (void)result;
+    }
+
+    if (false) {
+        const int with_backdrop = ccui::run_with_backdrop(desc, CUI_BACKDROP_WINDOW, 191, frame);
+        (void)with_backdrop;
+
+        ccui::App app(desc, CUI_BACKDROP_WINDOW, 191);
+        auto maybe = ccui::App::try_create(desc, CUI_BACKDROP_SIDEBAR, 191);
+        if (maybe) {
+            ccui::App& window = *maybe;
+            window.wake();
+            window.set_live_frame([](cui_ctx*, void*) {});
+            window.set_live_frame(nullptr);
+            window.set_intercept_close(true);
+            (void)window.close_requested();
+            (void)window.set_custom_title_bar(false);
+            (void)window.custom_title_bar();
+            (void)window.set_backdrop(CUI_BACKDROP_POPOVER);
+            (void)window.backdrop();
+            window.set_backdrop_opacity(200);
+            (void)window.backdrop_opacity();
+            window.fullscreen();
+            (void)window.window_state();
+            window.set_sw_threads(1);
+            (void)window.native_display();
+        }
+        app.fullscreen();
+        app.set_backdrop(CUI_BACKDROP_BLUR_ALWAYS);
+        app.set_backdrop_opacity(255);
+        app.wake();
+        app.set_live_frame(nullptr);
+        app.set_intercept_close(true);
+        (void)app.close_requested();
+        (void)app.set_custom_title_bar(true);
+        (void)app.custom_title_bar();
+        (void)app.backdrop();
+        (void)app.backdrop_opacity();
+        (void)app.native_display();
+        (void)app.set_sw_threads(1);
     }
 }
 #endif
@@ -884,7 +1273,9 @@ int main() {
     test_c_api_parity();
     test_instruments_parity();
     test_dither_parity();
+    test_board_parity();
     test_cui_15_wrappers();
+    test_cui_16_wrappers();
 #ifdef CCUI_TEST_APP
     test_app_compile_only();
 #endif

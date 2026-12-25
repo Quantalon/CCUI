@@ -15,6 +15,8 @@
 
 namespace ccui {
 
+using ScrollBlit = cui_scroll_blit;
+
 /* A borrowed view of cui_get_draw_data. Valid from cui_end_frame until the next
  * cui_begin_frame. */
 class DrawDataView {
@@ -42,6 +44,13 @@ public:
     }
 
     cui_texture font_atlas() const noexcept { return data_ ? data_->font_atlas : 0; }
+
+    /* Optional hints for vertical scroll areas that moved by whole pixels since
+     * the previous frame; renderers may ignore them. */
+    const cui_scroll_blit* scroll_blits() const noexcept {
+        return data_ ? data_->scroll_blits : nullptr;
+    }
+    int scroll_blit_count() const noexcept { return data_ ? data_->scroll_blit_count : 0; }
 
 private:
     const cui_draw_data* data_ = nullptr;
@@ -285,6 +294,16 @@ public:
         Texture texture;
         texture.ui_ = ui;
         texture.texture_ = cui_image_load(ui.get(), path.c_str(), width, height);
+        return texture;
+    }
+
+    /* Loads a PNG or JPEG from bytes in memory, as load() does from a path. The
+     * data is not kept after the call; returns an empty texture for other bytes. */
+    static Texture load_memory(ContextRef ui, const void* data, std::size_t size,
+                               int* width = nullptr, int* height = nullptr) {
+        Texture texture;
+        texture.ui_ = ui;
+        texture.texture_ = cui_image_load_memory(ui.get(), data, size, width, height);
         return texture;
     }
 

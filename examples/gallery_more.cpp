@@ -3485,7 +3485,7 @@ void devtools_trace(ccui::ContextRef ui) {
 
 void page_devtools(ccui::ContextRef ui) {
     section(ui, "Trace viewer",
-            "Wheel zooms, drag pans, Shift+drag measures, a lane's name folds it.");
+            "Wheel scrolls lanes; wheel on the ruler zooms. Drag pans, Shift+drag measures.");
     devtools_trace(ui);
     section(ui, "Network waterfall",
             "Hover a bar for its timing; Up and Down move the selection.");
@@ -4388,6 +4388,185 @@ void page_canvas(ccui::ContextRef ui) {
                 auto here_scope = ccui::box(ui, here);
                 ccui::presence_pill(ui, "canvas-here", collaborators, 3);
             }
+        }
+    }
+
+    section(ui, "Board",
+            "Ideas placed freely and joined by lines. Drag an idea to move it, its edges to "
+            "resize it; drag the empty canvas to pan, Shift and drag to select several. Pull a "
+            "line from the handles of an idea onto another, or onto empty space for a new idea; "
+            "double-click empty space for one too. Click a title or a line's label to edit it "
+            "(select a line to label it); right-click for a menu, Alt and the arrows walk along "
+            "the lines, Delete removes the selection.");
+    {
+        enum { IDEAS = 16, LINKS = 32 };
+        typedef struct {
+            cui_rect rect;
+            char title[48];
+            const char* note;
+            cui_tone tone;
+            bool alive;
+        } idea;
+        static const idea start_ideas[5] = {
+            {{250, 120, 180, 0}, "Weekend trip", "Two nights, by train", CUI_TONE_ACCENT, true},
+            {{20, 24, 170, 0}, "Where", "Lake or mountains?", CUI_TONE_INFO, true},
+            {{20, 220, 170, 0}, "Packing", nullptr, CUI_TONE_TEAL, true},
+            {{500, 24, 170, 0}, "Budget", "About 400 for two", CUI_TONE_WARNING, true},
+            {{480, 230, 230, 0}, "Ask Kate about the cabin", nullptr, CUI_TONE_NEUTRAL, true},
+        };
+        static const int start_links[4][3] = {{1, 0, 1}, {2, 0, 2}, {3, 0, 3}, {4, 3, 4}};
+        static idea ideas[IDEAS];
+        static int links[LINKS][3], link_n, next_link, idea_n;
+        static char notes[LINKS + 1][32];   /* each line's label, by link id */
+        static bool boots = true, jacket, camera, started;
+        static ccui::NodeView board_view = {10, 10, 1};
+        ccui::ButtonOptions again_opts{};
+        again_opts.variant = CUI_BUTTON_OUTLINE;
+        again_opts.icon = CUI_ICON_ROTATE_CCW;
+        const bool again = ccui::button(ui, "Start over", &again_opts);
+        if (!started || again) {
+            std::memset(ideas, 0, sizeof ideas);
+            std::memcpy(ideas, start_ideas, sizeof start_ideas);
+            idea_n = 5;
+            std::memcpy(links, start_links, sizeof start_links);
+            link_n = 4;
+            next_link = 5;
+            std::memset(notes, 0, sizeof notes);
+            std::snprintf(notes[1], sizeof notes[1], "decide first");
+            started = true;
+        }
+        cui_box board_box{};
+        board_box.dir = CUI_STACK;
+        board_box.width = CUI_FILL;
+        board_box.height = CUI_PX(360);
+        {
+            auto board_box_scope = ccui::box(ui, board_box);
+            ccui::BoardOptions board_opts{};
+            board_opts.height = CUI_PX(360);
+            {
+                auto board_scope = ccui::board(ui, "board-trip", board_view, &board_opts);
+                if (board_scope) {
+                    int id;   /* deletions first, so a deleted idea is not built in this frame */
+                    while (ccui::board_item_deleted(ui, id))
+                        if (id >= 0 && id < IDEAS) ideas[id].alive = false;
+                    while (ccui::board_link_removed(ui, id))
+                        for (int k = 0; k < link_n; k++)
+                            if (links[k][0] == id) {
+                                std::memcpy(links[k], links[--link_n], sizeof links[k]);
+                                break;
+                            }
+                    for (int i = 0; i < idea_n; i++) {
+                        idea* d = &ideas[i];
+                        if (!d->alive) continue;
+                        ccui::BoardItemOptions item{};
+                        item.tone = d->tone;
+                        item.radius = i == 4 ? -1.0f : 0.0f;
+                        auto item_scope = ccui::board_item(ui, i, d->rect, &item);
+                        if (item_scope) {
+                            ccui::InlineEditOptions edit{};
+                            edit.width = CUI_FILL;
+                            ccui::inline_edit(ui, "##title", d->title, &edit);
+                            if (d->note) {
+                                ccui::TextOptions note_opts{};
+                                note_opts.size = 12;
+                                note_opts.color = CUI_COLOR_TEXT_SECONDARY;
+                                ccui::text(ui, d->note, &note_opts);
+                            }
+                            if (i == 2) {
+                                ccui::checkbox(ui, "Hiking boots", boots);
+                                ccui::checkbox(ui, "Rain jacket", jacket);
+                                ccui::checkbox(ui, "Camera", camera);
+                            }
+                        }
+                    }
+                    for (int k = 0; k < link_n; k++) {
+                        ccui::BoardLinkOptions link{};
+                        link.tone = ideas[links[k][2]].tone;
+                        link.end_cap = CUI_BOARD_CAP_ARROW;
+                        link.dash = links[k][0] == 4 ? CUI_BOARD_DASHED : CUI_BOARD_SOLID;
+                        link.label_edit = notes[links[k][0]];
+                        link.label_cap = sizeof notes[0];
+                        ccui::board_link(ui, links[k][0], links[k][1], links[k][2], &link);
+                    }
+                    int from, to;
+                    float x, y;
+                    while (ccui::board_link_created(ui, from, to))
+                        if (link_n < LINKS && next_link <= LINKS) {
+                            links[link_n][0] = next_link++;
+                            links[link_n][1] = from;
+                            links[link_n][2] = to;
+                            link_n++;
+                        }
+                    /* a line dropped on empty space, or a double click there: a new idea,
+                     * joined to where the line came from */
+                    bool dropped;
+                    while ((dropped = ccui::board_link_dropped(ui, from, x, y)) ||
+                           ccui::board_activated(ui, id, x, y)) {
+                        if (!dropped && id >= 0) continue;   /* a double click on an idea */
+                        if (idea_n >= IDEAS) continue;
+                        idea* d = &ideas[idea_n];
+                        std::memset(d, 0, sizeof *d);
+                        d->rect = cui_rect{x - 80, y - 20, 160, 0};
+                        std::snprintf(d->title, sizeof d->title, "New idea");
+                        d->tone = dropped ? ideas[from].tone : CUI_TONE_NEUTRAL;
+                        d->alive = true;
+                        if (dropped && link_n < LINKS && next_link <= LINKS) {
+                            links[link_n][0] = next_link++;
+                            links[link_n][1] = from;
+                            links[link_n][2] = idea_n;
+                            link_n++;
+                        }
+                        idea_n++;
+                    }
+                }
+            }
+            ccui::BoardTarget t{};
+            {
+                auto menu = ccui::board_menu(ui, "board-trip", t);
+                if (menu) {
+                    ccui::MenuItemOptions delete_item{};
+                    delete_item.icon = CUI_ICON_TRASH_2;
+                    ccui::MenuItemOptions new_item{};
+                    new_item.icon = CUI_ICON_PLUS;
+                    if (t.item >= 0 && ccui::menu_item(ui, "Delete idea", &delete_item)) {
+                        ideas[t.item].alive = false;
+                        for (int k = link_n - 1; k >= 0; k--)
+                            if (links[k][1] == t.item || links[k][2] == t.item) {
+                                std::memcpy(links[k], links[--link_n], sizeof links[k]);
+                            }
+                    }
+                    if (t.link >= 0 && ccui::menu_item(ui, "Delete line", &delete_item))
+                        for (int k = 0; k < link_n; k++)
+                            if (links[k][0] == t.link) {
+                                std::memcpy(links[k], links[--link_n], sizeof links[k]);
+                                break;
+                            }
+                    if (t.item < 0 && t.link < 0 &&
+                        ccui::menu_item(ui, "New idea here", &new_item) && idea_n < IDEAS) {
+                        idea* d = &ideas[idea_n++];
+                        std::memset(d, 0, sizeof *d);
+                        d->rect = cui_rect{t.x - 80, t.y - 20, 160, 0};
+                        std::snprintf(d->title, sizeof d->title, "New idea");
+                        d->alive = true;
+                    }
+                }
+            }
+            /* fit frames the ideas where they are now; one whose height follows its content
+             * counts about 90 tall */
+            float fx0 = 1e9f, fy0 = 1e9f, fx1 = -1e9f, fy1 = -1e9f;
+            for (int i = 0; i < idea_n; i++) {
+                if (!ideas[i].alive) continue;
+                const cui_rect r = ideas[i].rect;
+                fx0 = std::fminf(fx0, r.x);
+                fy0 = std::fminf(fy0, r.y);
+                fx1 = std::fmaxf(fx1, r.x + r.w);
+                fy1 = std::fmaxf(fy1, r.y + (r.h > 0 ? r.h : 90));
+            }
+            cui_rect fit = {0, 0, 0, 0};
+            if (fx1 > fx0) fit = cui_rect{fx0, fy0, fx1 - fx0, fy1 - fy0};
+            ccui::CanvasControlsOptions zoom{};
+            zoom.content = fit;
+            ccui::canvas_controls(ui, "board-trip-zoom", board_view, &zoom);
         }
     }
 

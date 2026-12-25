@@ -36,6 +36,9 @@ namespace ccui {
 
 using BannerOptions = cui_banner_opts;
 using BarListOptions = cui_bar_list_opts;
+using BoardOptions = cui_board_opts;
+using BoardItemOptions = cui_board_item_opts;
+using BoardLinkOptions = cui_board_link_opts;
 using CandlestickOptions = cui_candlestick_opts;
 using CanvasControlsOptions = cui_canvas_controls_opts;
 using CanvasOptions = cui_canvas_opts;
@@ -150,6 +153,7 @@ using ApiEndpoint = cui_api_endpoint;
 using ApiParam = cui_api_param;
 using ApiExplorerResult = cui_api_explorer_result;
 using Aspect = cui_aspect;
+using BoardTarget = cui_board_target;
 using BlameCommit = cui_blame_commit;
 using BlameResult = cui_blame_result;
 using CalEvent = cui_cal_event;
@@ -250,6 +254,9 @@ using BlameOptions = cui_blame_opts;
 
 /* Enums, for the parameters that want the type by name. */
 using AxisLabel = cui_axis_label_fn;
+using BoardCap = cui_board_cap;
+using BoardDash = cui_board_dash;
+using BoardPath = cui_board_path;
 using GanttState = cui_gantt_state;
 using GaugeStyle = cui_gauge_style;
 using GradientTrack = cui_gradient_track;
@@ -898,6 +905,15 @@ inline bool json_view(ContextRef ui, zstring id, zstring json, const JsonOptions
     return cui_json_view_ex(ui.get(), id.c_str(), json.c_str(), opts);
 }
 
+/* The path ("items[2].name") and the decoded text of the value selected by a
+ * click in the JSON viewer. Call in the viewer's id scope. */
+inline const char* json_view_selected_path(ContextRef ui, zstring id) noexcept {
+    return cui_json_view_selected_path(ui.get(), id.c_str());
+}
+inline const char* json_view_selected_value(ContextRef ui, zstring id) noexcept {
+    return cui_json_view_selected_value(ui.get(), id.c_str());
+}
+
 /* ------------------------------------------------------------------------- */
 /* Conversation, social and media                                            */
 /* ------------------------------------------------------------------------- */
@@ -991,6 +1007,72 @@ inline MonthResult month_calendar(ContextRef ui, zstring id, cui_date& month,
 inline int gantt(ContextRef ui, zstring id, GanttTask* tasks, int count, cui_date origin, int days,
                  const GanttOptions* opts = nullptr) {
     return cui_gantt_ex(ui.get(), id.c_str(), tasks, count, origin, days, opts);
+}
+
+/* ------------------------------------------------------------------------- */
+/* Board                                                                     */
+/* ------------------------------------------------------------------------- */
+
+/* A canvas of freely placed boxes joined by lines. Pan and zoom live in `view`;
+ * you own the items, their rects and the links. The scope is active while the
+ * board is open, not inside another board. Read the event queries right after
+ * it opens so an item that was removed is not built in that frame. Close the
+ * board's block before calling board_menu, which goes after the board. */
+inline Scope board(ContextRef ui, zstring id, NodeView& view, const BoardOptions* opts = nullptr) {
+    return scope_if(cui_board_begin_ex(ui.get(), id.c_str(), &view, opts), ui.get(),
+                    &cui_board_end);
+}
+
+/* An item at rect in canvas points, moved and resized in place. Active only
+ * while the item is in view; build its content inside the scope. */
+inline Scope board_item(ContextRef ui, int item_id, cui_rect& rect,
+                        const BoardItemOptions* opts = nullptr) {
+    return scope_if(cui_board_item_begin_ex(ui.get(), item_id, &rect, opts), ui.get(),
+                    &cui_board_item_end);
+}
+
+/* Whether the item is selected. */
+inline bool board_selected(ContextRef ui, int item_id) {
+    return cui_board_selected(ui.get(), item_id);
+}
+
+/* A curved, straight or elbow line between two items; returns true while it is
+ * selected. */
+inline bool board_link(ContextRef ui, int link_id, int from_item, int to_item,
+                       const BoardLinkOptions* opts = nullptr) {
+    return cui_board_link_ex(ui.get(), link_id, from_item, to_item, opts);
+}
+
+/* What the user deleted, one id per call. Call right after the board opens. */
+inline bool board_item_deleted(ContextRef ui, int& item_id) {
+    return cui_board_item_deleted(ui.get(), &item_id);
+}
+inline bool board_link_removed(ContextRef ui, int& link_id) {
+    return cui_board_link_removed(ui.get(), &link_id);
+}
+/* A line whose editable label was kept, one per call, in the next frame. */
+inline bool board_label_changed(ContextRef ui, int& link_id) {
+    return cui_board_label_changed(ui.get(), &link_id);
+}
+/* A line pulled from a handle onto another item. */
+inline bool board_link_created(ContextRef ui, int& from_item, int& to_item) {
+    return cui_board_link_created(ui.get(), &from_item, &to_item);
+}
+/* A line pulled from a handle onto the empty canvas at x, y (canvas points). */
+inline bool board_link_dropped(ContextRef ui, int& from_item, float& x, float& y) {
+    return cui_board_link_dropped(ui.get(), &from_item, &x, &y);
+}
+/* An item double-clicked or activated with Enter, or the empty canvas
+ * double-clicked (item_id -1, with the canvas point). */
+inline bool board_activated(ContextRef ui, int& item_id, float& x, float& y) {
+    return cui_board_activated(ui.get(), &item_id, &x, &y);
+}
+
+/* The context menu of board `id`, built after the board's scope has closed.
+ * Active while open, with what it is for in target. */
+inline Scope board_menu(ContextRef ui, zstring id, BoardTarget& target) {
+    return scope_if(cui_board_menu_begin(ui.get(), id.c_str(), &target), ui.get(),
+                    &cui_board_menu_end);
 }
 
 /* ------------------------------------------------------------------------- */

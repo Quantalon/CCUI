@@ -39,17 +39,17 @@
 #endif
 
 #define CCUI_VERSION_MAJOR 1
-#define CCUI_VERSION_MINOR 5
+#define CCUI_VERSION_MINOR 6
 #define CCUI_VERSION_PATCH 0
-#define CCUI_VERSION_STRING "1.5.0"
+#define CCUI_VERSION_STRING "1.6.0"
 
-/* CCUI carries CUI's version: 1.5 wraps the 1.5 API, so the dither components,
- * the creative controls, the voice family, the window placement calls and the
- * GPU renderer are all present. An older CUI would fail later, on a missing
- * declaration; fail here instead. */
+/* CCUI carries CUI's version: 1.6 wraps the 1.6 API, so the board, the
+ * app-drawn title bar, window backdrops and fullscreen, click-on-press, the
+ * system CJK fallback and the table and chart additions are all present. An
+ * older CUI would fail later, on a missing declaration; fail here instead. */
 #if !defined(CUI_VERSION_MAJOR) || CUI_VERSION_MAJOR < 1 || \
-    (CUI_VERSION_MAJOR == 1 && CUI_VERSION_MINOR < 5)
-#  error "CCUI 1.5 requires CUI 1.5 or newer"
+    (CUI_VERSION_MAJOR == 1 && CUI_VERSION_MINOR < 6)
+#  error "CCUI 1.6 requires CUI 1.6 or newer"
 #endif
 
 namespace ccui {
@@ -268,6 +268,13 @@ inline const char* get_clipboard_text(ContextRef ui) noexcept {
     return cui_get_clipboard_text(ui.get());
 }
 
+/* Load the CJK font the system has and make it a fallback of the body, medium,
+ * display and mono roles. Returns the font, or -1 when the system has none.
+ * The context description's load_system_cjk does the same at creation. */
+inline cui_font font_add_system_fallback(ContextRef ui) noexcept {
+    return cui_font_add_system_fallback(ui.get());
+}
+
 /* ------------------------------------------------------------------------- */
 /* Keyboard focus                                                            */
 /* ------------------------------------------------------------------------- */
@@ -277,6 +284,10 @@ inline const char* get_clipboard_text(ContextRef ui) noexcept {
  * pane). */
 inline cui_id focused_id(ContextRef ui) noexcept { return cui_focused_id(ui.get()); }
 inline bool window_focused(ContextRef ui) noexcept { return cui_window_focused(ui.get()); }
+
+/* Requests keyboard focus for any focusable control by id when it is next
+ * built; pass 0 to clear focus. */
+inline void focus_id(ContextRef ui, cui_id id) noexcept { cui_focus_id(ui.get(), id); }
 
 /* Requests focus for a submitted canvas that asked for component input. The last
  * request in a frame wins; an absent or disabled target changes nothing. */
@@ -341,6 +352,21 @@ inline Scope disabled_scope(ContextRef ui, bool disabled = true) {
     return Scope(ui.get(), &cui_pop_disabled);
 }
 
+/* Trigger click actions on left mouse press instead of release. The global
+ * setting persists across frames; drag-capable controls still wait for release. */
+inline void set_click_on_press(ContextRef ui, bool enabled) noexcept {
+    cui_set_click_on_press(ui.get(), enabled);
+}
+inline bool is_click_on_press(ContextRef ui) noexcept {
+    return cui_is_click_on_press(ui.get());
+}
+/* Overrides the mode for the following widgets until the scope closes; works
+ * in both directions. */
+inline Scope click_on_press_scope(ContextRef ui, bool enabled = true) {
+    cui_push_click_on_press(ui.get(), enabled);
+    return Scope(ui.get(), &cui_pop_click_on_press);
+}
+
 /* Restricts Tab and Shift+Tab to the widgets built inside, for the focused pane
  * of a multi-pane workspace. An inactive scope stays clickable but leaves the
  * tab order; an open modal still takes precedence. */
@@ -352,6 +378,18 @@ inline Scope focus_scope(ContextRef ui, cui_id id, bool active = true) {
 /* The same with the id made from a name. */
 inline Scope focus_scope(ContextRef ui, zstring id, bool active = true) {
     return focus_scope(ui, cui_make_id(ui.get(), id.c_str()), active);
+}
+
+/* The state of a window that draws its own title bar, and the window buttons
+ * cui_title_bar reports. For platform layers implementing cui_platform_iface. */
+using WindowFrame = cui_window_frame;
+using WindowButton = cui_window_button;
+using TitleBarHit = cui_title_bar_hit;
+
+/* What the last frame's title bar has at x, y: the caption, the maximize
+ * button, or nothing. For a platform layer whose window_frame hook is active. */
+inline TitleBarHit title_bar_hit_test(ContextRef ui, float x, float y) noexcept {
+    return cui_title_bar_hit_test(ui.get(), x, y);
 }
 
 /* ------------------------------------------------------------------------- */

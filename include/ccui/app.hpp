@@ -19,6 +19,8 @@ namespace ccui {
 using FileDialogOptions = cui_file_dialog_opts;
 using WindowPlacement = cui_window_placement;
 using WindowState = cui_window_state;
+using WindowBackdrop = cui_window_backdrop;
+using LiveFrame = void (*)(cui_ctx*, void*);
 
 /* Owns a cui_app. The context inside is borrowed through ui(). */
 class App {
@@ -28,6 +30,15 @@ public:
     explicit App(const cui_app_desc& desc) : app_(cui_app_create(&desc)) {
 #if CCUI_HAS_EXCEPTIONS
         if (!app_) throw std::runtime_error("ccui: cui_app_create failed");
+#endif
+    }
+
+    /* Creates the window with a backdrop requested before it is shown. Check
+     * backdrop() for the role actually applied; unsupported roles are opaque. */
+    App(const cui_app_desc& desc, WindowBackdrop backdrop, std::uint8_t backdrop_opacity = 0)
+        : app_(cui_app_create_with_backdrop(&desc, backdrop, backdrop_opacity)) {
+#if CCUI_HAS_EXCEPTIONS
+        if (!app_) throw std::runtime_error("ccui: cui_app_create_with_backdrop failed");
 #endif
     }
 
@@ -49,6 +60,14 @@ public:
     static std::optional<App> try_create(const cui_app_desc& desc) {
         App app;
         app.app_ = cui_app_create(&desc);
+        if (!app.app_) return std::nullopt;
+        return app;
+    }
+
+    static std::optional<App> try_create(const cui_app_desc& desc, WindowBackdrop backdrop,
+                                         std::uint8_t backdrop_opacity = 0) {
+        App app;
+        app.app_ = cui_app_create_with_backdrop(&desc, backdrop, backdrop_opacity);
         if (!app.app_) return std::nullopt;
         return app;
     }
@@ -85,12 +104,17 @@ public:
     void minimize() noexcept {
         if (app_) cui_app_minimize(app_);
     }
-    /* Undoes a maximize or a minimize. */
+    /* Fills the window's display with its content, without a title bar, border
+     * or taskbar. */
+    void fullscreen() noexcept {
+        if (app_) cui_app_fullscreen(app_);
+    }
+    /* Undoes a maximize, a minimize or a fullscreen. */
     void restore() noexcept {
         if (app_) cui_app_restore(app_);
     }
 
-    /* Normal, maximized or minimized, as the system reports it now. On X11 the
+    /* Normal, maximized, minimized or fullscreen, as the system reports it now. On X11 the
      * window manager applies a request a few frames later. */
     WindowState window_state() const noexcept {
         return app_ ? cui_app_window_state(app_) : CUI_WINDOW_NORMAL;
@@ -114,6 +138,59 @@ public:
         if (app_) cui_app_follow_system_theme(app_, follow);
     }
 
+    /* Wakes the window thread from another thread after publishing a result.
+     * The App must outlive the call; join workers before it is destroyed. */
+    void wake() noexcept {
+        if (app_) cui_app_wake(app_);
+    }
+
+    /* The loop form's frame function for live resizing; pass the function your
+     * loop uses to build its components. NULL shows the last frame again. Call
+     * on the window thread. */
+    void set_live_frame(LiveFrame frame, void* user = nullptr) noexcept {
+        if (app_) cui_app_set_live_frame(app_, frame, user);
+    }
+
+    /* Ask before closing for unsaved work. A request keeps the loop running and
+     * close_requested() returns true once; quit() then closes. */
+    void set_intercept_close(bool intercept) noexcept {
+        if (app_) cui_app_set_intercept_close(app_, intercept);
+    }
+    bool close_requested() const noexcept {
+        return app_ && cui_app_close_requested(app_);
+    }
+
+    /* Switches between the native caption and one drawn with ccui::title_bar on
+     * the same window. Returns false if unsupported. */
+    bool set_custom_title_bar(bool custom) noexcept {
+        return app_ && cui_app_set_custom_title_bar(app_, custom);
+    }
+    bool custom_title_bar() const noexcept {
+        return app_ && cui_app_custom_title_bar(app_);
+    }
+
+    /* Switches the window backdrop at runtime. Returns true when the requested
+     * role is in use immediately; read backdrop() for the role actually applied. */
+    bool set_backdrop(WindowBackdrop backdrop) noexcept {
+        return app_ && cui_app_set_backdrop(app_, backdrop);
+    }
+    WindowBackdrop backdrop() const noexcept {
+        return app_ ? cui_app_backdrop(app_) : CUI_BACKDROP_NONE;
+    }
+    /* Opacity for CUI_BACKDROP_TRANSLUCENT only: 0 is transparent, 255 opaque. */
+    void set_backdrop_opacity(std::uint8_t opacity) noexcept {
+        if (app_) cui_app_set_backdrop_opacity(app_, opacity);
+    }
+    std::uint8_t backdrop_opacity() const noexcept {
+        return app_ ? cui_app_backdrop_opacity(app_) : std::uint8_t{0};
+    }
+
+    /* How many threads the software renderer draws with, 1 to 32 (clamped).
+     * 1 draws on the window thread alone. Call on the window thread. */
+    void set_sw_threads(int threads) noexcept {
+        if (app_) cui_app_set_sw_threads(app_, threads);
+    }
+
     /* True when the software renderer is drawing. */
     bool is_software() const noexcept { return app_ && cui_app_is_software(app_); }
 
@@ -122,6 +199,11 @@ public:
 
     /* HWND, NSWindow*, X11 Window (cast to uintptr_t), SDL_Window* or GLFWwindow*. */
     void* native_window() const noexcept { return app_ ? cui_app_native_window(app_) : nullptr; }
+
+    /* The X11 Display* or Wayland wl_display* behind native_window(), or NULL. */
+    void* native_display() const noexcept {
+        return app_ ? cui_app_native_display(app_) : nullptr;
+    }
 
     /* A blocking native file dialog. Writes the chosen UTF-8 path to out. */
     bool file_dialog(const cui_file_dialog_opts& opts, char* out, std::size_t cap) const noexcept {
@@ -139,6 +221,26 @@ private:
     cui_app* app_ = nullptr;
 };
 
+namespace detail {
+
+template <class Frame>
+int run_app(App& app, Frame&& frame) {
+    static_assert(std::is_invocable_v<Frame&, ContextRef> ||
+                      std::is_invocable_v<Frame&, App&, ContextRef>,
+                  "ccui::run: the callback must take (ContextRef) or (App&, ContextRef)");
+
+    if (!app) return 1;
+    while (app.frame()) {
+        if constexpr (std::is_invocable_v<Frame&, App&, ContextRef>)
+            frame(app, app.ui());
+        else
+            frame(app.ui());
+    }
+    return 0;
+}
+
+} // namespace detail
+
 /* Creates the app, runs frame(...) until the window closes, and destroys the
  * app. Unlike cui_app_run, the callback may be a capturing lambda and may
  * throw: ~App() still runs before the exception leaves this function.
@@ -152,19 +254,17 @@ private:
  */
 template <class Frame>
 int run(const cui_app_desc& desc, Frame&& frame) {
-    static_assert(std::is_invocable_v<Frame&, ContextRef> ||
-                      std::is_invocable_v<Frame&, App&, ContextRef>,
-                  "ccui::run: the callback must take (ContextRef) or (App&, ContextRef)");
-
     App app(desc);
-    if (!app) return 1;
-    while (app.frame()) {
-        if constexpr (std::is_invocable_v<Frame&, App&, ContextRef>)
-            frame(app, app.ui());
-        else
-            frame(app.ui());
-    }
-    return 0;
+    return detail::run_app(app, std::forward<Frame>(frame));
+}
+
+/* As run(), with the window opened with a backdrop as cui_app_run_with_backdrop
+ * does. Check app.backdrop() for the role actually applied. */
+template <class Frame>
+int run_with_backdrop(const cui_app_desc& desc, WindowBackdrop backdrop,
+                      std::uint8_t backdrop_opacity, Frame&& frame) {
+    App app(desc, backdrop, backdrop_opacity);
+    return detail::run_app(app, std::forward<Frame>(frame));
 }
 
 } // namespace ccui

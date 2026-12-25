@@ -186,7 +186,7 @@ void page_overview(ccui::ContextRef ui, State& g) {
         blurb.size = 15;
         ccui::text(ui,
                    "Forms, tables, charts, planning boards and chat pieces that draw themselves the "
-                   "same way on Windows, macOS and Linux. Every one works from the keyboard.",
+                   "same way on Windows, macOS and Linux. Most work from the keyboard.",
                    &blurb);
 
         cui_box actions{};
@@ -217,7 +217,7 @@ void page_overview(ccui::ContextRef ui, State& g) {
         static const float spark[] = {9, 7, 8, 6, 5, 6, 4, 4, 3};
         ccui::MetricOptions components{};
         components.icon = CUI_ICON_BOX;
-        ccui::metric(ui, "Components", "150", &components);
+        ccui::metric(ui, "Components", "210", &components);
         ccui::MetricOptions frame{};
         frame.delta = -18.0f;
         frame.delta_label = "-18% vs v0.9";
@@ -890,7 +890,8 @@ void page_navigation(ccui::ContextRef ui, State& g) {
             ccui::ButtonOptions next{};
             next.variant = CUI_BUTTON_PRIMARY;
             next.icon_right = CUI_ICON_ARROW_RIGHT;
-            if (ccui::button(ui, g.step >= 3 ? "Finish" : "Next", &next)) {
+            /* one id for both captions, so keyboard focus stays when Next becomes Finish */
+            if (ccui::button(ui, g.step >= 3 ? "Finish###step_next" : "Next###step_next", &next)) {
                 if (g.step < 3) {
                     ++g.step;
                 } else {

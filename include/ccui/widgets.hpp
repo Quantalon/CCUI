@@ -58,6 +58,8 @@ using TimelineOptions = cui_timeline_opts;
 
 using TableColumn = cui_table_column;
 using TableOptions = cui_table_opts;
+using TableGroupRowOptions = cui_table_group_row_opts;
+using TitleBarOptions = cui_title_bar_opts;
 using ImageOptions = cui_image_opts;
 
 using Command = cui_command;
@@ -374,6 +376,15 @@ inline Scope tree(ContextRef ui, zstring label_text, const TreeOptions& opts) {
 
 inline bool tree_clicked(ContextRef ui) { return cui_tree_clicked(ui.get()); }
 
+/* The top row of a window that draws its own title bar: an optional icon and
+ * title, the app's controls, then the window buttons. Without a custom title
+ * bar it is the same bar without window buttons. A sidebar can add a segment
+ * with TitleBarOptions::no_window_buttons. */
+inline Scope title_bar(ContextRef ui, zstring id, const TitleBarOptions* opts = nullptr) {
+    cui_title_bar_begin(ui.get(), id.c_str(), opts);
+    return Scope(ui.get(), &cui_title_bar_end);
+}
+
 /* Covers what is built inside with a moving dither (a picture, a secret, a
  * spoiler) until *revealed; a click, Enter or Space dissolves it. Pass `changed`
  * to learn whether a click or a key flipped the flag this frame. */
@@ -500,6 +511,12 @@ inline int command_palette(ContextRef ui, bool& open, std::initializer_list<Comm
                                static_cast<int>(commands.size()));
 }
 
+/* The text typed into the palette's search field, or "" while it is closed.
+ * Call in the palette's id scope; before that call it is the last frame's text. */
+inline const char* command_palette_query(ContextRef ui) noexcept {
+    return cui_command_palette_query(ui.get());
+}
+
 /* ------------------------------------------------------------------------- */
 /* Activity                                                                  */
 /* ------------------------------------------------------------------------- */
@@ -526,6 +543,18 @@ inline Scope table(ContextRef ui, zstring id, const TableColumn* columns, int co
 
 inline bool table_row(ContextRef ui, bool selected = false) {
     return cui_table_row(ui.get(), selected);
+}
+
+/* Inside a table: scrolls the rows so `row` (counting only table_row calls) is
+ * in view with the least movement. */
+inline void table_reveal_row(ContextRef ui, int row) { cui_table_reveal_row(ui.get(), row); }
+
+/* Inside a table: a group header row whose cells follow as after table_row.
+ * Returns true on the frame *open changes; its cells hold the group's name and
+ * totals. */
+inline bool table_group_row(ContextRef ui, bool& open,
+                            const TableGroupRowOptions* opts = nullptr) {
+    return cui_table_group_row_ex(ui.get(), &open, opts);
 }
 
 inline void table_cell(ContextRef ui) { cui_table_cell(ui.get()); }

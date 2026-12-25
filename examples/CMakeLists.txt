@@ -40,6 +40,9 @@ ccui_example(finance)
 ccui_example(dashboard)
 ccui_example(assistant)
 ccui_example(caffeine)
+ccui_example(titlebar)
+ccui_example(mindmap)
+ccui_example(backdrop)
 # The gallery mirrors CUI/examples/gallery.c, gallery_ui.c and gallery_more.c:
 # one executable built from three translation units.
 ccui_example(gallery gallery_ui.cpp gallery_more.cpp)

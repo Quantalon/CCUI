@@ -10,7 +10,7 @@ not wrapped stay available through the C API.
   component families), `<ccui/app.hpp>`, `<ccui/render.hpp>`
 - CMake target: `ccui::ccui`
 - Language: C++17 or newer
-- Version: 1.5.0; CCUI carries CUI's version and needs CUI 1.5 or newer
+- Version: 1.6.0; CCUI carries CUI's version and needs CUI 1.6 or newer
 - Library: still `cui`; CCUI adds no binary
 
 The full design and delivery plan is in [`ccui-plan.md`](../vibe/ccui-plan.md).
@@ -27,8 +27,8 @@ cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 ```
 
-`-DCCUI_BUILD_EXAMPLES=OFF` and `-DCCUI_BUILD_TESTS=OFF` skip those targets;
-`-DCCUI_USE_SYSTEM_CUI=ON` uses an installed CUI instead of `CUI/`.
+CCUI builds against the bundled CUI in `CUI/` so the two versions match.
+`-DCCUI_BUILD_EXAMPLES=OFF` and `-DCCUI_BUILD_TESTS=OFF` skip those targets.
 
 To install and consume the package:
 
@@ -37,7 +37,7 @@ cmake --install build --prefix /your/prefix
 ```
 
 ```cmake
-find_package(cui 1.5 CONFIG REQUIRED)
+find_package(cui 1.6 CONFIG REQUIRED)
 find_package(ccui CONFIG REQUIRED)
 target_link_libraries(my_app PRIVATE ccui::ccui)
 ```
@@ -116,16 +116,44 @@ app.set_position(120, 80);
 app.follow_system_theme(true);         // a Light / Dark / System switcher
 ```
 
-`App::window_state()` reads `CUI_WINDOW_NORMAL`, `CUI_WINDOW_MAXIMIZED` or
-`CUI_WINDOW_MINIMIZED`; on X11 the window manager carries a request out a few frames
-later. Nothing happens where the window manager or the platform cannot do it (a
-fixed-size window, Wayland placement).
+`App::window_state()` reads `CUI_WINDOW_NORMAL`, `CUI_WINDOW_MAXIMIZED`,
+`CUI_WINDOW_MINIMIZED` or `CUI_WINDOW_FULLSCREEN`; on X11 the window manager
+carries a request out a few frames later. Nothing happens where the window manager
+or the platform cannot do it (a fixed-size window, Wayland placement).
 
-Because it drives the loop itself, `ccui::run` does not install CUI's live-resize
-callback: while the user drags a window edge (the modal resize loop on Windows
-and macOS) the last frame is re-presented, and the UI is rebuilt at the new size
-on the next normal frame. If that matters, use `cui_app_run` or a custom loop
-with `cui_app_frame`; CUI has no public setter for the callback.
+CUI 1.6 adds fullscreen, window backdrops, runtime title-bar switching, close
+interception, waking from a worker and live resizing. `ccui::App` forwards them:
+
+```cpp
+ccui::App app(desc, CUI_BACKDROP_WINDOW, 0);   // or ccui::run_with_backdrop(desc, role, opacity, frame)
+if (app.backdrop() == CUI_BACKDROP_WINDOW) { /* the platform applied it */ }
+app.set_backdrop(CUI_BACKDROP_SIDEBAR);        // true when applied immediately
+app.set_backdrop_opacity(191);                 // for CUI_BACKDROP_TRANSLUCENT only
+
+if (ccui::key_pressed(ui, CUI_KEY_F11)) {
+    if (app.window_state() == CUI_WINDOW_FULLSCREEN) app.restore();
+    else app.fullscreen();
+}
+
+app.set_intercept_close(true);                 // ask before losing unsaved work
+if (app.close_requested()) { /* show a dialog; app.quit() closes it */ }
+app.set_sw_threads(1);                         // software renderer: one thread
+if (app.set_custom_title_bar(true)) {          // draw ccui::title_bar instead of the system caption
+    /* the window is now the app-drawn one; check app.custom_title_bar() each frame */
+}
+```
+
+`cui_app_desc` still reaches CUI unchanged, so CUI 1.6's `custom_title_bar`,
+`load_system_cjk` and `fullscreen` fields are set on the raw description. A
+worker thread with the app pointer can call `app.wake()` after publishing its
+result; join the worker before the app is destroyed. The loop form opts into
+smooth live resizing with `app.set_live_frame(frame, user)`, where the frame is
+an ordinary `void (*)(cui_ctx*, void*)`; pass the function the loop builds its
+components with. `ccui::run` drives the loop itself and does not install that
+callback, so while the modal resize loop holds the window the last frame is
+re-presented; use the loop form when live resizing matters. `app.native_display()`
+returns the X11 `Display*` or Wayland `wl_display*` behind `native_window()`, or
+`nullptr` elsewhere.
 
 For your own window, renderer and frame loop, use `Context`, `Frame` and the
 renderer wrappers:
@@ -161,15 +189,19 @@ file dialog), `mail` (three panes, painted rows, shortcuts), `tracker` (painted
 glyphs, sheets, timeline), `music` (painted cover art, transport bar),
 `finance` (painted card, charts), `dashboard` (sidebar, KPIs, charts, table),
 `assistant` (chat, reasoning, tool calls, sources), `caffeine` (dot-matrix chart
-with annotations, event track, readouts and a dot-matrix display) and `gallery`
-(30 pages that cover most of CUI: actions, inputs, pickers, capture, disclosure,
+with annotations, event track, readouts and a dot-matrix display), `titlebar`
+(an app-drawn title bar with a sidebar segment and controls), `mindmap` (*Grove*,
+a mind map on the board with notes, checklists, pictures, video links and an
+editor panel), `backdrop` (window materials, blur, translucency and switching
+captions at runtime) and `gallery` (30 pages that cover most of CUI: actions,
+inputs, pickers, capture, disclosure,
 data grid, code, media, planning, charts, instruments, creative controls, the
 canvas and bars family, voice, motion, AI, audio, files and developer tools).
 
 The gallery keeps the three-file layout of its C original: `gallery.cpp` (the
 window), `gallery_ui.cpp` (the core component pages, sidebar and overlays) and
 `gallery_more.cpp` (the extended pages). It is built with `CCUI_BUILD_EXAMPLES=ON`
-(the default for a top-level build); `tests/gallery_smoke.cpp` builds every page
+(the default for a standalone build); `tests/gallery_smoke.cpp` builds every page
 headlessly in CTest.
 
 ## What CCUI owns
@@ -328,6 +360,24 @@ if (ccui::touch_count(ui) > 0 && ccui::touch_pressed(ui, 0)) {
     /* ... */
 }
 ```
+
+CUI 1.6 adds click-on-press, focus by id and a system CJK fallback:
+
+```cpp
+ccui::set_click_on_press(ui, true);             // persists for this context; release stays the default
+{
+    auto scope = ccui::click_on_press_scope(ui, false);   // overrides in either direction
+    ccui::button(ui, "Delete");
+}
+const bool pressing = ccui::is_click_on_press(ui);
+
+if (!ccui::wants_keyboard(ui) && ccui::key_pressed(ui, CUI_KEY_SLASH))
+    ccui::focus_id(ui, ccui::make_id(ui, "Search"));      // 0 clears focus
+ccui::font_add_system_fallback(ui);             // or set desc.load_system_cjk when creating
+```
+
+`ccui::title_bar_hit_test` and the `WindowFrame`, `WindowButton` and `TitleBarHit`
+aliases expose CUI 1.6's platform hooks for a window that draws its own title bar.
 
 The frame arena holds temporary data a deferred canvas paint callback reads after
 the caller's stack frame is gone, and it is freed at the next `begin_frame`:
@@ -715,6 +765,97 @@ ccui::live_cursors(ui, "cursors", people, 2);   // the last 2 fields are x and y
 flags, `ccui::result_card` shows a picture with its status and caption, and
 `ccui::selection_bar` slides up under a list with the actions you pass.
 
+## Board, title bar and the other CUI 1.6 additions
+
+CUI 1.6's board is a canvas of freely placed boxes joined by lines. You own the
+items and links; the board moves and resizes the rects you pass. `ccui::board`
+and `ccui::board_item` are conditional scopes, and `ccui::board_menu` goes after
+the board's own scope has closed:
+
+```cpp
+ccui::BoardOptions board_opts{};
+board_opts.height = CUI_PX(360);
+board_opts.snap = 8.0f;
+{
+    auto board = ccui::board(ui, "map", view, &board_opts);
+    if (board) {
+        int id;
+        while (ccui::board_item_deleted(ui, id)) remove_item(id);
+        while (ccui::board_link_removed(ui, id)) remove_link(id);
+        int from, to;
+        float x, y;
+        while (ccui::board_link_created(ui, from, to)) add_link(from, to);
+        while (ccui::board_link_dropped(ui, from, x, y)) add_item_joined_to(from, x, y);
+        while (ccui::board_activated(ui, id, x, y)) id < 0 ? add_item(x, y) : open_item(id);
+
+        for (item& it : items) {
+            ccui::BoardItemOptions item_opts{};
+            item_opts.tone = it.tone;
+            auto box = ccui::board_item(ui, it.id, it.rect, &item_opts);
+            if (box) {
+                ccui::inline_edit(ui, "##title", it.title, sizeof it.title);
+                /* any component except another board goes inside */
+            }
+        }
+        for (link& l : links) {
+            ccui::BoardLinkOptions link_opts{};
+            link_opts.path = CUI_BOARD_ELBOW;
+            link_opts.end_cap = CUI_BOARD_CAP_ARROW;
+            link_opts.label = l.label;
+            ccui::board_link(ui, l.id, l.from, l.to, &link_opts);
+        }
+    }
+}   // cui_board_end runs here
+ccui::BoardTarget target{};
+{
+    auto menu = ccui::board_menu(ui, "map", target);
+    if (menu && target.item >= 0 && ccui::menu_item(ui, "Delete idea")) remove_item(target.item);
+}
+```
+
+The option aliases are `BoardOptions`, `BoardItemOptions`, `BoardLinkOptions`,
+`BoardPath`, `BoardDash`, `BoardCap` and `BoardTarget`. `board_selected` and
+`board_label_changed` are forwarded too, and the board shares `NodeView` with
+`canvas_controls` and `live_cursors`.
+
+A window can draw its own title bar; `ccui::title_bar` is that top row, with or
+without the system window buttons depending on the platform and
+`cui_app_desc.custom_title_bar`:
+
+```cpp
+cui_app_desc desc{};
+desc.custom_title_bar = true;
+ccui::TitleBarOptions bar_opts{};
+bar_opts.icon = CUI_ICON_NOTEBOOK_PEN;
+bar_opts.title = "Notes";
+{
+    auto bar = ccui::title_bar(ui, "title", &bar_opts);
+    ccui::search(ui, "find", query, sizeof query);
+    ccui::spacer(ui);
+    ccui::button(ui, "Share");
+}
+```
+
+A sidebar can have a segment of its own with `TitleBarOptions::no_window_buttons`;
+check `app.custom_title_bar()` to know whether the application draws the caption.
+
+The smaller CUI 1.6 additions forward through the existing headers:
+
+- `ccui::table_reveal_row`, `ccui::table_group_row` with `TableGroupRowOptions`;
+  `TableColumn::descending_first`, `TableOptions::plain`, `GridColumn::descending_first`.
+- `ccui::json_view_selected_path` and `json_view_selected_value` after
+  `json_view` in the same id scope; `JsonOptions::max_nodes` and `plain`.
+- `ccui::command_palette_query`; `TabsOptions::badges` and `size`,
+  `MetricOptions::color`, `WeekOptions::plain`, `GanttOptions::plain`,
+  `CoverageOptions::plain`, `GraphOptions::plain`, node-editor `plain`.
+- `GraphEdge::weight`, `label`, `style` and `tone`; `TraceOptions` (and the raw
+  `cui_flame_opts`) for `colors`, `clock_epoch`, `utc` and `gutter_width`, and
+  the trace result's `hovered_track`, `has_hover_time` and `hover_time`.
+- `cui_strings.day_first`, `cui_ctx_desc.load_system_cjk`, the punctuation
+  keys `CUI_KEY_LEFT_BRACKET` through `CUI_KEY_GRAVE`, and the new
+  `cui_platform_iface` hooks are fields and values of the C types CCUI keeps
+  as aliases, so they need no extra wrapper.
+
 ## Voice
 
 CUI 1.5 replaced the voice orb with a family built on one dot waveform. CCUI
@@ -762,7 +903,10 @@ if (gpu) { /* use gpu->iface() as the context's renderer */ }
 `CCUI_HAS_GPU_RENDERER` is `0` in a build without one, so the code that uses it
 compiles away instead of failing to link. `Texture::update` writes a rectangle of
 an existing RGBA8 texture in place, for live video, a camera preview or a
-dynamic bitmap.
+dynamic bitmap. `Texture::load_memory` makes a texture from PNG or JPEG bytes;
+it returns an empty texture for other data. `DrawDataView::scroll_blits()` and
+`scroll_blit_count()` expose CUI 1.6's optional whole-pixel vertical scroll
+hints, with `ccui::ScrollBlit` as the element type.
 
 ## Naming differences
 
@@ -790,4 +934,6 @@ ccui::ButtonOptions button{.variant = CUI_BUTTON_PRIMARY};
 
 A `cui_ctx` is not thread safe: use it from one thread. As in C, several
 contexts may live on several threads, each used by its own thread. The software
-renderer parallelizes internally. CCUI adds no locks.
+renderer parallelizes internally. CCUI adds no locks. For a worker that wakes a
+running app, call `app.wake()` after publishing its result and join the worker
+before destroying the app.
