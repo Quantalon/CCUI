@@ -1,7 +1,3 @@
-/*
- * CCUI renderer layer: RAII wrappers for the software/OpenGL renderers, image
- * textures and the per-frame draw data view.
- */
 #ifndef CCUI_RENDER_H
 #define CCUI_RENDER_H
 
@@ -17,8 +13,6 @@ namespace ccui {
 
 using ScrollBlit = cui_scroll_blit;
 
-/* A borrowed view of cui_get_draw_data. Valid from cui_end_frame until the next
- * cui_begin_frame. */
 class DrawDataView {
 public:
     DrawDataView() noexcept = default;
@@ -45,8 +39,6 @@ public:
 
     cui_texture font_atlas() const noexcept { return data_ ? data_->font_atlas : 0; }
 
-    /* Optional hints for vertical scroll areas that moved by whole pixels since
-     * the previous frame; renderers may ignore them. */
     const cui_scroll_blit* scroll_blits() const noexcept {
         return data_ ? data_->scroll_blits : nullptr;
     }
@@ -60,7 +52,6 @@ inline DrawDataView draw_data(ContextRef ui) {
     return DrawDataView(cui_get_draw_data(ui.get()));
 }
 
-/* Owns a software renderer. Declare it before the Context that uses it. */
 class SwRenderer {
 public:
     SwRenderer() : renderer_(cui_sw_create()) {
@@ -124,8 +115,6 @@ private:
     cui_sw_renderer* renderer_ = nullptr;
 };
 
-/* Owns an OpenGL renderer. Its destructor must run while the GL context is
- * current, exactly like cui_gl_destroy. */
 class GlRenderer {
 public:
     explicit GlRenderer(cui_gl_loader loader) : renderer_(cui_gl_create(loader)) {
@@ -185,9 +174,6 @@ private:
     cui_gl_renderer* renderer_ = nullptr;
 };
 
-/* cui_gpu_* is only linked in builds that turned on the platform's GPU renderer
- * (CUI_D3D12, CUI_VULKAN or CUI_METAL), which CUI also defines for its
- * consumers. */
 #if defined(CUI_D3D12) || defined(CUI_VULKAN) || defined(CUI_METAL)
 #  define CCUI_HAS_GPU_RENDERER 1
 #else
@@ -195,13 +181,7 @@ private:
 #endif
 
 #if CCUI_HAS_GPU_RENDERER
-/* Owns the platform's GPU renderer: Direct3D 12 on Windows, Vulkan on Linux,
- * Metal on macOS. It draws the same draw data as the OpenGL renderer, with the
- * same shader, into the window's own swapchain or layer.
- *
- * `window` is an HWND, a cui_x11_window* on Linux (kept current and alive by the
- * app) or an NSWindow* on macOS. Returns nothing when the device or the window
- * cannot be set up; apps fall back to OpenGL or software drawing. */
+
 class GpuRenderer {
 public:
     GpuRenderer() noexcept = default;
@@ -228,7 +208,6 @@ public:
     GpuRenderer(const GpuRenderer&) = delete;
     GpuRenderer& operator=(const GpuRenderer&) = delete;
 
-    /* Never throws: a machine without the backend simply has no renderer. */
     static std::optional<GpuRenderer> try_create(void* window, bool vsync) {
         if (auto* renderer = cui_gpu_create(window, vsync)) {
             GpuRenderer result(no_throw_tag{}, renderer);
@@ -243,13 +222,10 @@ public:
     cui_renderer_iface iface() const noexcept { return cui_gpu_iface(renderer_); }
     cui_gpu_renderer* get() const noexcept { return renderer_; }
 
-    /* Draws and presents. */
     void render(const cui_draw_data* data) const { cui_gpu_render(renderer_, data); }
 
     void render(DrawDataView data) const { render(data.get()); }
 
-    /* Draws, reads the frame back into `rgba` (width_px * height_px * 4, top-down)
-     * and presents. */
     bool render_capture(const cui_draw_data* data, void* rgba) const {
         return cui_gpu_render_capture(renderer_, data, rgba);
     }
@@ -264,9 +240,9 @@ private:
 
     cui_gpu_renderer* renderer_ = nullptr;
 };
-#endif /* CCUI_HAS_GPU_RENDERER */
+#endif
 
-/* Owns a cui_texture. The context must outlive the texture. */class Texture {
+class Texture {
 public:
     Texture() noexcept = default;
 
@@ -297,8 +273,6 @@ public:
         return texture;
     }
 
-    /* Loads a PNG or JPEG from bytes in memory, as load() does from a path. The
-     * data is not kept after the call; returns an empty texture for other bytes. */
     static Texture load_memory(ContextRef ui, const void* data, std::size_t size,
                                int* width = nullptr, int* height = nullptr) {
         Texture texture;
@@ -307,9 +281,6 @@ public:
         return texture;
     }
 
-    /* Replaces a rectangle of an RGBA8 texture in place, for live video, a camera
-     * preview or a dynamic bitmap, and asks for a redraw. `stride` is the byte
-     * distance between source rows, or 0 for tightly packed (w * 4). */
     void update(int x, int y, int width, int height, const void* rgba, int stride = 0) {
         if (texture_) cui_image_update(ui_.get(), texture_, x, y, width, height, rgba, stride);
     }
@@ -329,6 +300,6 @@ private:
     cui_texture texture_ = 0;
 };
 
-} // namespace ccui
+}
 
-#endif /* CCUI_RENDER_H */
+#endif

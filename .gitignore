@@ -1,16 +1,11 @@
-# Build directories
 build/
-build-*/
-out/
 cmake-build-*/
 
-# IDE files
 .vs/
 .vscode/
 *.vcxproj*
 *.sln
 .idea/
 
-# Local artifacts
-*.log
-todo.txt
+vibe/
+AGENTS.md

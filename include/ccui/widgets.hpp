@@ -1,10 +1,3 @@
-/*
- * CCUI widgets: thin C++ wrappers for the components most apps use.
- *
- * Everything here forwards to the C API in <cui/cui.h>. Components that are
- * not wrapped remain available as cui_*_ex(ui.get(), ...); see docs/ccui.md
- * for the list.
- */
 #ifndef CCUI_WIDGETS_H
 #define CCUI_WIDGETS_H
 
@@ -15,8 +8,6 @@
 
 namespace ccui {
 
-/* Option structs keep the C layout and field names. With C++20 they can still
- * be written with designated initializers. */
 using CardOptions = cui_card_opts;
 using ScrollOptions = cui_scroll_opts;
 using SplitOptions = cui_split_opts;
@@ -64,7 +55,6 @@ using ImageOptions = cui_image_opts;
 
 using Command = cui_command;
 
-/* AI and conversation components. */
 using ChatOptions = cui_chat_opts;
 using ComposerOptions = cui_composer_opts;
 using ToolCallOptions = cui_tool_call_opts;
@@ -85,8 +75,6 @@ using TaskStatus = cui_task_status;
 
 namespace detail {
 
-/* snprintf into owned storage: the printf-style wrappers need a terminator
- * that outlives the call, exactly like zstring's view case. */
 template <class... Args>
 inline std::string format(const char* fmt, Args... args) {
     const int size = std::snprintf(nullptr, 0, fmt, args...);
@@ -96,18 +84,12 @@ inline std::string format(const char* fmt, Args... args) {
     return out;
 }
 
-} // namespace detail
-
-/* ------------------------------------------------------------------------- */
-/* Text                                                                      */
-/* ------------------------------------------------------------------------- */
+}
 
 inline void text(ContextRef ui, zstring value, const TextOptions* opts = nullptr) {
     cui_text_ex(ui.get(), value.c_str(), opts);
 }
 
-/* printf-style text. The formatted string is copied during the call, so it may
- * be a temporary. */
 template <class... Args>
 inline void textf(ContextRef ui, const char* fmt, Args... args) {
     const std::string formatted = detail::format(fmt, args...);
@@ -146,10 +128,6 @@ inline void icon(ContextRef ui, zstring name, float size, cui_color color) {
     cui_icon(ui.get(), name.c_str(), size, color);
 }
 
-/* ------------------------------------------------------------------------- */
-/* Buttons                                                                   */
-/* ------------------------------------------------------------------------- */
-
 inline bool button(ContextRef ui, zstring label_text, const ButtonOptions* opts = nullptr) {
     return cui_button_ex(ui.get(), label_text.c_str(), opts);
 }
@@ -169,16 +147,11 @@ inline bool segmented(ContextRef ui, zstring id, std::initializer_list<const cha
                             static_cast<int>(items.size()), &index, opts);
 }
 
-/* ------------------------------------------------------------------------- */
-/* Selection                                                                 */
-/* ------------------------------------------------------------------------- */
-
 inline bool checkbox(ContextRef ui, zstring label_text, bool& value,
                      const CheckOptions* opts = nullptr) {
     return cui_checkbox_ex(ui.get(), label_text.c_str(), &value, opts);
 }
 
-/* "switch" is a C++ keyword; CUI's switch is exposed as toggle. */
 inline bool toggle(ContextRef ui, zstring label_text, bool& value,
                    const CheckOptions* opts = nullptr) {
     return cui_switch_ex(ui.get(), label_text.c_str(), &value, opts);
@@ -218,10 +191,6 @@ inline bool chip(ContextRef ui, zstring label_text, bool& selected,
     return cui_chip_ex(ui.get(), label_text.c_str(), &selected, opts);
 }
 
-/* ------------------------------------------------------------------------- */
-/* Text input                                                                */
-/* ------------------------------------------------------------------------- */
-
 inline int input(ContextRef ui, zstring id, char* buf, std::size_t cap,
                  const InputOptions* opts = nullptr) {
     return cui_input_ex(ui.get(), id.c_str(), buf, cap, opts);
@@ -257,10 +226,6 @@ inline bool number(ContextRef ui, zstring id, double& value, double min, double 
     return cui_number_ex(ui.get(), id.c_str(), &value, min, max, opts);
 }
 
-/* ------------------------------------------------------------------------- */
-/* Select and pickers                                                        */
-/* ------------------------------------------------------------------------- */
-
 inline bool select(ContextRef ui, zstring id, const char* const* items, int count,
                    int& index, const SelectOptions* opts = nullptr) {
     return cui_select_ex(ui.get(), id.c_str(), items, count, &index, opts);
@@ -280,10 +245,6 @@ inline bool date_picker(ContextRef ui, zstring id, cui_date& value,
 inline bool color_picker(ContextRef ui, zstring id, cui_color& value) {
     return cui_color_picker(ui.get(), id.c_str(), &value);
 }
-
-/* ------------------------------------------------------------------------- */
-/* Navigation                                                                */
-/* ------------------------------------------------------------------------- */
 
 inline bool tabs(ContextRef ui, zstring id, const char* const* items, int count,
                  int& index, const TabsOptions* opts = nullptr) {
@@ -320,10 +281,6 @@ inline void stepper(ContextRef ui, const char* const* steps, int count, int curr
     cui_stepper(ui.get(), steps, count, current);
 }
 
-/* ------------------------------------------------------------------------- */
-/* Overlays                                                                  */
-/* ------------------------------------------------------------------------- */
-
 inline Scope dialog(ContextRef ui, zstring title, bool& open, const DialogOptions& opts = {}) {
     return scope_if(cui_dialog_begin(ui.get(), title.c_str(), &open, &opts),
                     ui.get(), &cui_dialog_end);
@@ -349,7 +306,6 @@ inline Scope popover(ContextRef ui, zstring id, const PopoverOptions& opts = {})
                     ui.get(), &cui_popover_end);
 }
 
-/* Opens, closes or flips a popover from code, for a button elsewhere. */
 inline void popover_open(ContextRef ui, zstring id) { cui_popover_open(ui.get(), id.c_str()); }
 inline void popover_close(ContextRef ui, zstring id) { cui_popover_close(ui.get(), id.c_str()); }
 inline void popover_toggle(ContextRef ui, zstring id) { cui_popover_toggle(ui.get(), id.c_str()); }
@@ -367,8 +323,6 @@ inline Scope tree(ContextRef ui, zstring label_text, bool& open, const TreeOptio
                     ui.get(), &cui_tree_end);
 }
 
-/* A leaf or a node whose open state the app does not keep: pass the options
- * with leaf = true and no bool. */
 inline Scope tree(ContextRef ui, zstring label_text, const TreeOptions& opts) {
     return scope_if(cui_tree_begin(ui.get(), label_text.c_str(), nullptr, &opts),
                     ui.get(), &cui_tree_end);
@@ -376,18 +330,11 @@ inline Scope tree(ContextRef ui, zstring label_text, const TreeOptions& opts) {
 
 inline bool tree_clicked(ContextRef ui) { return cui_tree_clicked(ui.get()); }
 
-/* The top row of a window that draws its own title bar: an optional icon and
- * title, the app's controls, then the window buttons. Without a custom title
- * bar it is the same bar without window buttons. A sidebar can add a segment
- * with TitleBarOptions::no_window_buttons. */
 inline Scope title_bar(ContextRef ui, zstring id, const TitleBarOptions* opts = nullptr) {
     cui_title_bar_begin(ui.get(), id.c_str(), opts);
     return Scope(ui.get(), &cui_title_bar_end);
 }
 
-/* Covers what is built inside with a moving dither (a picture, a secret, a
- * spoiler) until *revealed; a click, Enter or Space dissolves it. Pass `changed`
- * to learn whether a click or a key flipped the flag this frame. */
 inline Scope veil(ContextRef ui, zstring id, bool& revealed, const VeilOptions& opts = {},
                   bool* changed = nullptr) {
     const bool flipped = cui_veil_begin_ex(ui.get(), id.c_str(), &revealed, &opts);
@@ -395,13 +342,11 @@ inline Scope veil(ContextRef ui, zstring id, bool& revealed, const VeilOptions& 
     return Scope(ui.get(), &cui_veil_end);
 }
 
-/* The row of buttons at the bottom of a dialog. */
 inline Scope dialog_footer(ContextRef ui) {
     cui_dialog_footer_begin(ui.get());
     return Scope(ui.get(), &cui_dialog_footer_end);
 }
 
-/* A button that opens an account menu: name, detail and status above items. */
 inline Scope user_menu(ContextRef ui, zstring name, const UserMenuOptions& opts = {}) {
     return scope_if(cui_user_menu_begin(ui.get(), name.c_str(), &opts),
                     ui.get(), &cui_user_menu_end);
@@ -414,10 +359,6 @@ inline bool menu_item(ContextRef ui, zstring label_text, const MenuItemOptions* 
 inline void menu_separator(ContextRef ui) { cui_menu_separator(ui.get()); }
 inline void menu_label(ContextRef ui, zstring value) { cui_menu_label(ui.get(), value.c_str()); }
 inline void tooltip(ContextRef ui, zstring value) { cui_tooltip(ui.get(), value.c_str()); }
-
-/* ------------------------------------------------------------------------- */
-/* Feedback                                                                  */
-/* ------------------------------------------------------------------------- */
 
 inline int toast(ContextRef ui, zstring title, const ToastOptions* opts = nullptr) {
     return cui_toast_ex(ui.get(), title.c_str(), opts);
@@ -439,8 +380,6 @@ inline void progress(ContextRef ui, float value, const ProgressOptions* opts = n
     cui_progress_ex(ui.get(), value, opts);
 }
 
-/* A spinner for as long as you call it: the plain ring, or one of the dither
- * styles in SpinnerOptions::style. */
 inline void spinner(ContextRef ui, float size, const SpinnerOptions* opts = nullptr) {
     cui_spinner_ex(ui.get(), size, opts);
 }
@@ -449,14 +388,11 @@ inline void skeleton(ContextRef ui, cui_size width, float height) {
     cui_skeleton(ui.get(), width, height);
 }
 
-/* Placeholders built inside share one shine, and in dots with dither = true. */
 inline Scope skeleton_group(ContextRef ui, const SkeletonGroupOptions& opts = {}) {
     cui_skeleton_group_begin_ex(ui.get(), &opts);
     return Scope(ui.get(), &cui_skeleton_group_end);
 }
 
-/* A ring while a status is busy that resolves into a check or a cross. Returns
- * true while it still shows something. */
 inline bool status_spinner(ContextRef ui, zstring id, cui_status status,
                            const StatusSpinnerOptions* opts = nullptr) {
     return cui_status_spinner_ex(ui.get(), id.c_str(), status, opts);
@@ -484,7 +420,6 @@ inline bool empty_state(ContextRef ui, zstring title, const EmptyOptions* opts =
     return cui_empty_state_ex(ui.get(), title.c_str(), opts);
 }
 
-/* A figure whose changed digits roll into place: pass the formatted text. */
 inline void number_roll(ContextRef ui, zstring id, zstring value,
                         const TextFxOptions* opts = nullptr) {
     cui_number_roll_ex(ui.get(), id.c_str(), value.c_str(), opts);
@@ -498,10 +433,6 @@ inline bool copy_button(ContextRef ui, zstring id, zstring value) {
     return cui_copy_button(ui.get(), id.c_str(), value.c_str());
 }
 
-/* ------------------------------------------------------------------------- */
-/* Command palette                                                           */
-/* ------------------------------------------------------------------------- */
-
 inline int command_palette(ContextRef ui, bool& open, const Command* commands, int count) {
     return cui_command_palette(ui.get(), &open, commands, count);
 }
@@ -511,30 +442,18 @@ inline int command_palette(ContextRef ui, bool& open, std::initializer_list<Comm
                                static_cast<int>(commands.size()));
 }
 
-/* The text typed into the palette's search field, or "" while it is closed.
- * Call in the palette's id scope; before that call it is the last frame's text. */
 inline const char* command_palette_query(ContextRef ui) noexcept {
     return cui_command_palette_query(ui.get());
 }
-
-/* ------------------------------------------------------------------------- */
-/* Activity                                                                  */
-/* ------------------------------------------------------------------------- */
 
 inline void timeline_item(ContextRef ui, zstring title, const TimelineOptions* opts = nullptr) {
     cui_timeline_item_ex(ui.get(), title.c_str(), opts);
 }
 
-/* ------------------------------------------------------------------------- */
-/* Data                                                                      */
-/* ------------------------------------------------------------------------- */
-
 inline bool list_item(ContextRef ui, zstring title, const ListItemOptions* opts = nullptr) {
     return cui_list_item_ex(ui.get(), title.c_str(), opts);
 }
 
-/* The columns array is read again by table_row/table_cell until table_end, so
- * it must outlive the block. Do not pass a temporary initializer_list. */
 inline Scope table(ContextRef ui, zstring id, const TableColumn* columns, int count,
                    const TableOptions* opts = nullptr) {
     return scope_if(cui_table_begin_ex(ui.get(), id.c_str(), columns, count, opts),
@@ -545,13 +464,8 @@ inline bool table_row(ContextRef ui, bool selected = false) {
     return cui_table_row(ui.get(), selected);
 }
 
-/* Inside a table: scrolls the rows so `row` (counting only table_row calls) is
- * in view with the least movement. */
 inline void table_reveal_row(ContextRef ui, int row) { cui_table_reveal_row(ui.get(), row); }
 
-/* Inside a table: a group header row whose cells follow as after table_row.
- * Returns true on the frame *open changes; its cells hold the group's name and
- * totals. */
 inline bool table_group_row(ContextRef ui, bool& open,
                             const TableGroupRowOptions* opts = nullptr) {
     return cui_table_group_row_ex(ui.get(), &open, opts);
@@ -568,10 +482,6 @@ inline void table_cell_textf(ContextRef ui, const char* fmt, Args... args) {
     const std::string formatted = detail::format(fmt, args...);
     cui_table_cell_text(ui.get(), formatted.c_str());
 }
-
-/* ------------------------------------------------------------------------- */
-/* AI and conversation                                                       */
-/* ------------------------------------------------------------------------- */
 
 inline void chat_message(ContextRef ui, zstring message, const ChatOptions* opts = nullptr) {
     cui_chat_message_ex(ui.get(), message.c_str(), opts);
@@ -633,7 +543,6 @@ inline int response_actions(ContextRef ui, zstring id,
     return cui_response_actions_ex(ui.get(), id.c_str(), opts);
 }
 
-/* A model's thinking: the body folds away once it has finished. */
 inline Scope reasoning(ContextRef ui, zstring id, const ReasoningOptions& opts = {}) {
     return scope_if(cui_reasoning_begin(ui.get(), id.c_str(), &opts),
                     ui.get(), &cui_reasoning_end);
@@ -644,20 +553,15 @@ inline void tool_call(ContextRef ui, zstring id, zstring name,
     cui_tool_call_ex(ui.get(), id.c_str(), name.c_str(), opts);
 }
 
-/* Types text out; true once it is complete. */
 inline bool typewriter(ContextRef ui, zstring id, zstring text,
                        const TextFxOptions* opts = nullptr) {
     return cui_typewriter_ex(ui.get(), id.c_str(), text.c_str(), opts);
 }
 
-/* ------------------------------------------------------------------------- */
-/* Images                                                                    */
-/* ------------------------------------------------------------------------- */
-
 inline void image(ContextRef ui, cui_texture texture, const ImageOptions* opts = nullptr) {
     cui_image_ex(ui.get(), texture, opts);
 }
 
-} // namespace ccui
+}
 
-#endif /* CCUI_WIDGETS_H */
+#endif

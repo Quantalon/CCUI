@@ -1,12 +1,3 @@
-/*
- * CCUI: a C++17 header-only wrapper for CUI.
- *
- * This header owns the lifetime types, the scope guards and the string adapter.
- * It does not include the app or renderer layers; include <ccui/app.hpp> and
- * <ccui/render.hpp> when you need them.
- *
- * MIT License. See LICENSE.
- */
 #ifndef CCUI_CORE_H
 #define CCUI_CORE_H
 
@@ -43,10 +34,6 @@
 #define CCUI_VERSION_PATCH 0
 #define CCUI_VERSION_STRING "1.6.0"
 
-/* CCUI carries CUI's version: 1.6 wraps the 1.6 API, so the board, the
- * app-drawn title bar, window backdrops and fullscreen, click-on-press, the
- * system CJK fallback and the table and chart additions are all present. An
- * older CUI would fail later, on a missing declaration; fail here instead. */
 #if !defined(CUI_VERSION_MAJOR) || CUI_VERSION_MAJOR < 1 || \
     (CUI_VERSION_MAJOR == 1 && CUI_VERSION_MINOR < 6)
 #  error "CCUI 1.6 requires CUI 1.6 or newer"
@@ -54,13 +41,6 @@
 
 namespace ccui {
 
-/* A string parameter that CUI can pass to strlen.
- *
- * const char* and std::string are used in place. A std::string_view is copied
- * into owned storage, because a view is not required to be null terminated.
- * The storage lives for the full call expression, which is what CUI's
- * immediately copied labels need. Do not store a zstring beyond the call.
- */
 class zstring {
 public:
     zstring() noexcept = default;
@@ -78,7 +58,6 @@ private:
     const char* ptr_ = nullptr;
 };
 
-/* A borrowed context. One pointer, copyable, never owns. */
 class ContextRef {
 public:
     constexpr ContextRef() noexcept = default;
@@ -91,7 +70,6 @@ private:
     cui_ctx* ui_ = nullptr;
 };
 
-/* An owned context. Move-only; a moved-from value is null and safe to destroy. */
 class Context {
 public:
     Context() noexcept = default;
@@ -133,13 +111,6 @@ private:
     cui_ctx* ui_ = nullptr;
 };
 
-/* Closes a CUI begin/end pair when it leaves scope.
- *
- * Always-use factories (box, card, scroll...) return an active scope.
- * Conditional factories (dialog, menu, table...) return an inactive scope when
- * the matching begin returned false, so end is never called for a layer that
- * did not open.
- */
 class [[nodiscard]] Scope {
 public:
     Scope() noexcept = default;
@@ -176,9 +147,6 @@ inline Scope scope_if(bool open, cui_ctx* ui, void (*end)(cui_ctx*)) noexcept {
     return open ? Scope(ui, end) : Scope{};
 }
 
-/* A manual frame. Prefer the app loop or your own begin/end calls; this exists
- * for headless loops and custom engines. Do not call cui_end_frame yourself
- * while a Frame is active. */
 class Frame {
 public:
     explicit Frame(ContextRef ui, float dt = 0.0f) : ui_(ui.get()) {
@@ -206,21 +174,14 @@ private:
     cui_ctx* ui_ = nullptr;
 };
 
-/* ------------------------------------------------------------------------- */
-/* Frame queries and settings                                                 */
-/* ------------------------------------------------------------------------- */
-
 inline cui_vec2 viewport_size(ContextRef ui) noexcept { return cui_viewport_size(ui.get()); }
 inline double time(ContextRef ui) noexcept { return cui_time(ui.get()); }
-/* Seconds since the previous frame. */
+
 inline float delta_time(ContextRef ui) noexcept { return cui_delta_time(ui.get()); }
 
-/* The id and rectangle of the most recent component, for tooltips, popovers and
- * anything that has to be placed relative to what was just built. */
 inline cui_id last_id(ContextRef ui) noexcept { return cui_last_id(ui.get()); }
 inline cui_rect last_rect(ContextRef ui) noexcept { return cui_last_rect(ui.get()); }
 
-/* Resolves a theme token to the colour it stands for. */
 inline cui_color color_of(ContextRef ui, cui_color value) noexcept {
     return cui_color_of(ui.get(), value);
 }
@@ -229,9 +190,7 @@ inline bool key_pressed(ContextRef ui, cui_key key) noexcept {
     return cui_key_pressed(ui.get(), key);
 }
 inline bool key_down(ContextRef ui, cui_key key) noexcept { return cui_key_down(ui.get(), key); }
-/* Held state that CUI's own widgets and actions may act on. cui_key_down stays
- * the physical state; a key the input hook handled no longer drives defaults
- * until it is released. */
+
 inline bool key_action_down(ContextRef ui, cui_key key) noexcept {
     return cui_key_action_down(ui.get(), key);
 }
@@ -242,25 +201,17 @@ inline int key_mods(ContextRef ui) noexcept { return cui_key_mods(ui.get()); }
 inline bool wants_keyboard(ContextRef ui) noexcept { return cui_wants_keyboard(ui.get()); }
 inline bool wants_mouse(ContextRef ui) noexcept { return cui_wants_mouse(ui.get()); }
 
-/* Keep the frame loop awake: an animation or a clock is running. */
 inline void request_redraw(ContextRef ui) noexcept { cui_request_redraw(ui.get()); }
 
-/* Wake the loop again no sooner than `seconds` from now. An app that sleeps
- * between frames (a timer, a clock, a ticking player) asks for the next one. */
 inline void request_wakeup(ContextRef ui, float seconds) noexcept {
     cui_request_wakeup(ui.get(), seconds);
 }
 
-/* The pointer cursor for the next present: the last request in a frame wins and
- * the next frame starts at the arrow again. */
 inline void set_cursor(ContextRef ui, cui_cursor cursor) noexcept {
     cui_set_cursor(ui.get(), cursor);
 }
 inline cui_cursor get_cursor(ContextRef ui) noexcept { return cui_get_cursor(ui.get()); }
 
-/* The system clipboard, through the platform's hooks. Without a hook, setting
- * does nothing and reading returns "". The returned text is valid until the
- * next call. */
 inline void set_clipboard_text(ContextRef ui, zstring text) {
     cui_set_clipboard_text(ui.get(), text.c_str());
 }
@@ -268,41 +219,23 @@ inline const char* get_clipboard_text(ContextRef ui) noexcept {
     return cui_get_clipboard_text(ui.get());
 }
 
-/* Load the CJK font the system has and make it a fallback of the body, medium,
- * display and mono roles. Returns the font, or -1 when the system has none.
- * The context description's load_system_cjk does the same at creation. */
 inline cui_font font_add_system_fallback(ContextRef ui) noexcept {
     return cui_font_add_system_fallback(ui.get());
 }
 
-/* ------------------------------------------------------------------------- */
-/* Keyboard focus                                                            */
-/* ------------------------------------------------------------------------- */
-
-/* The widget that owns keyboard focus, built-in or a canvas. Ownership alone
- * does not mean the widget can take input right now (a closed modal, a hidden
- * pane). */
 inline cui_id focused_id(ContextRef ui) noexcept { return cui_focused_id(ui.get()); }
 inline bool window_focused(ContextRef ui) noexcept { return cui_window_focused(ui.get()); }
 
-/* Requests keyboard focus for any focusable control by id when it is next
- * built; pass 0 to clear focus. */
 inline void focus_id(ContextRef ui, cui_id id) noexcept { cui_focus_id(ui.get(), id); }
 
-/* Requests focus for a submitted canvas that asked for component input. The last
- * request in a frame wins; an absent or disabled target changes nothing. */
 inline void request_component_focus(ContextRef ui, cui_id id) noexcept {
     cui_request_component_focus(ui.get(), id);
 }
 
-/* Whether `id` may take input, from a completed submission onward: it exists,
- * is enabled, and no modal or popup excludes it. */
 inline bool component_has_input(ContextRef ui, cui_id id) noexcept {
     return cui_component_has_input(ui.get(), id);
 }
 
-/* Whether `id` has keyboard focus with its focus ring showing, for a canvas
- * paint callback. */
 inline bool focus_visible(ContextRef ui, cui_id id) noexcept {
     return cui_focus_visible(ui.get(), id);
 }
@@ -317,21 +250,16 @@ inline cui_accent accent(ContextRef ui) noexcept { return cui_get_accent(ui.get(
 inline void set_accent(ContextRef ui, cui_accent value) noexcept {
     cui_set_accent(ui.get(), value);
 }
-/* The live theme: edit it to customize colors, radii and text sizes. */
+
 inline cui_theme* theme(ContextRef ui) noexcept { return cui_theme_get(ui.get()); }
 inline void set_reduced_motion(ContextRef ui, bool reduced) noexcept {
     cui_set_reduced_motion(ui.get(), reduced);
 }
 
-/* Clips child drawing to `rect` until the scope closes. */
 inline Scope clip(ContextRef ui, cui_rect rect) {
     cui_push_clip(ui.get(), rect);
     return Scope(ui.get(), &cui_pop_clip);
 }
-
-/* ------------------------------------------------------------------------- */
-/* Identity and scopes                                                        */
-/* ------------------------------------------------------------------------- */
 
 inline cui_id make_id(ContextRef ui, zstring s) {
     return cui_make_id(ui.get(), s.c_str());
@@ -352,79 +280,51 @@ inline Scope disabled_scope(ContextRef ui, bool disabled = true) {
     return Scope(ui.get(), &cui_pop_disabled);
 }
 
-/* Trigger click actions on left mouse press instead of release. The global
- * setting persists across frames; drag-capable controls still wait for release. */
 inline void set_click_on_press(ContextRef ui, bool enabled) noexcept {
     cui_set_click_on_press(ui.get(), enabled);
 }
 inline bool is_click_on_press(ContextRef ui) noexcept {
     return cui_is_click_on_press(ui.get());
 }
-/* Overrides the mode for the following widgets until the scope closes; works
- * in both directions. */
+
 inline Scope click_on_press_scope(ContextRef ui, bool enabled = true) {
     cui_push_click_on_press(ui.get(), enabled);
     return Scope(ui.get(), &cui_pop_click_on_press);
 }
 
-/* Restricts Tab and Shift+Tab to the widgets built inside, for the focused pane
- * of a multi-pane workspace. An inactive scope stays clickable but leaves the
- * tab order; an open modal still takes precedence. */
 inline Scope focus_scope(ContextRef ui, cui_id id, bool active = true) {
     cui_push_focus_scope(ui.get(), id, active);
     return Scope(ui.get(), &cui_pop_focus_scope);
 }
 
-/* The same with the id made from a name. */
 inline Scope focus_scope(ContextRef ui, zstring id, bool active = true) {
     return focus_scope(ui, cui_make_id(ui.get(), id.c_str()), active);
 }
 
-/* The state of a window that draws its own title bar, and the window buttons
- * cui_title_bar reports. For platform layers implementing cui_platform_iface. */
 using WindowFrame = cui_window_frame;
 using WindowButton = cui_window_button;
 using TitleBarHit = cui_title_bar_hit;
 
-/* What the last frame's title bar has at x, y: the caption, the maximize
- * button, or nothing. For a platform layer whose window_frame hook is active. */
 inline TitleBarHit title_bar_hit_test(ContextRef ui, float x, float y) noexcept {
     return cui_title_bar_hit_test(ui.get(), x, y);
 }
-
-/* ------------------------------------------------------------------------- */
-/* Input capture                                                             */
-/* ------------------------------------------------------------------------- */
 
 using InputEvent = cui_input_event;
 using InputEventKind = cui_input_event_kind;
 using InputHook = cui_input_hook_fn;
 using InputRoute = cui_input_route_fn;
 
-/* An application-owned input filter, run before CUI's own handling. `hook`
- * returns true to consume the event. It runs synchronously on the UI thread and
- * must not build UI or inject input; text is borrowed. Pass nullptr to
- * unregister. */
 inline void set_input_hook(ContextRef ui, InputHook hook, void* user = nullptr) noexcept {
     cui_set_input_hook(ui.get(), hook, user);
 }
 
-/* Dispatches one captured key, text or focus event between begin_frame and the
- * components, to `route` first and to CUI's defaults when it returns false. */
 inline void dispatch_input(ContextRef ui, const InputEvent& event, InputRoute route,
                            void* user = nullptr) noexcept {
     cui_dispatch_input(ui.get(), &event, route, user);
 }
 
-/* Valid inside a route callback: this key-down repeats a held key. */
 inline bool input_repeated(ContextRef ui) noexcept { return cui_input_repeated(ui.get()); }
 
-/* ------------------------------------------------------------------------- */
-/* Raw multi-touch                                                           */
-/* ------------------------------------------------------------------------- */
-
-/* Fingers are numbered by the platform, 0 usually the first to land. The mouse
- * API keeps working beside this. `finger` -1 reads the touch that landed first. */
 inline void input_touch(ContextRef ui, int finger, bool down, float x, float y) noexcept {
     cui_input_touch(ui.get(), finger, down, x, y);
 }
@@ -444,23 +344,15 @@ inline bool touch_pressed(ContextRef ui, int finger = -1) noexcept {
 inline bool touch_released(ContextRef ui, int finger = -1) noexcept {
     return cui_touch_released(ui.get(), finger);
 }
-/* A finger that lifts this frame keeps its last position, so a tap can be placed. */
+
 inline cui_vec2 touch_pos(ContextRef ui, int finger = -1) noexcept {
     return cui_touch_pos(ui.get(), finger);
 }
 
-/* ------------------------------------------------------------------------- */
-/* Frame arena                                                               */
-/* ------------------------------------------------------------------------- */
-
-/* Zeroed memory that lives until the next cui_begin_frame. The place for
- * temporary strings or slices a deferred canvas paint callback reads after the
- * caller's stack frame is gone. */
 inline void* frame_alloc(ContextRef ui, std::size_t size) noexcept {
     return cui_frame_alloc(ui.get(), size);
 }
 
-/* `count` zeroed T's from the same arena. */
 template <class T>
 inline T* frame_alloc(ContextRef ui, std::size_t count = 1) noexcept {
     static_assert(std::is_trivially_destructible<T>::value,
@@ -468,14 +360,9 @@ inline T* frame_alloc(ContextRef ui, std::size_t count = 1) noexcept {
     return static_cast<T*>(cui_frame_alloc(ui.get(), sizeof(T) * count));
 }
 
-/* A copy of `s` in the frame arena. */
 inline char* frame_strdup(ContextRef ui, zstring s) noexcept {
     return cui_frame_strdup(ui.get(), s.c_str());
 }
-
-/* ------------------------------------------------------------------------- */
-/* Layout containers                                                          */
-/* ------------------------------------------------------------------------- */
 
 inline Scope box(ContextRef ui, const cui_box& opts = {}) {
     (void)cui_box_begin(ui.get(), &opts);
@@ -492,7 +379,6 @@ inline Scope column(ContextRef ui, const cui_box& opts = {}) {
     return Scope(ui.get(), &cui_box_end);
 }
 
-/* card_begin returns "clicked", not "opened": the card is always built. */
 inline Scope card(ContextRef ui, const cui_card_opts& opts = {}, bool* clicked = nullptr) {
     const bool pressed = cui_card_begin(ui.get(), &opts);
     if (clicked) *clicked = pressed;
@@ -514,16 +400,9 @@ inline void spacer(ContextRef ui) { cui_spacer(ui.get()); }
 inline void gap(ContextRef ui, float size) { cui_gap(ui.get(), size); }
 inline void separator(ContextRef ui) { cui_separator(ui.get()); }
 
-/* Scrolls the area `scroll_id` the least that shows `row`: nothing while it is
- * wholly in view, else just enough to show the clipped edge. For keyboard
- * selection in a list whose rows differ in height. */
 inline void scroll_reveal(ContextRef ui, zstring scroll_id, cui_id row) {
     cui_scroll_reveal(ui.get(), scroll_id.c_str(), row);
 }
-
-/* ------------------------------------------------------------------------- */
-/* Per-widget C++ state                                                       */
-/* ------------------------------------------------------------------------- */
 
 namespace detail {
 
@@ -539,15 +418,8 @@ void state_free(cui_ctx*, void* data) noexcept {
     holder->value = nullptr;
 }
 
-} // namespace detail
+}
 
-/* Returns a stable T for this id, constructing it on first use and deleting it
- * when CUI collects the state or destroys the context.
- *
- * Only a pointer is stored in CUI's state block, because cui_state may realloc
- * its block; placement-newing a non-trivial object there would be undefined
- * behavior. T's destructor must not throw.
- */
 template <class T, class... Args>
 T& state(ContextRef ui, cui_id id, Args&&... args) {
     static_assert(!std::is_array<T>::value, "ccui::state<T>: T must not be an array");
@@ -561,6 +433,6 @@ T& state(ContextRef ui, cui_id id, Args&&... args) {
     return *holder->value;
 }
 
-} // namespace ccui
+}
 
-#endif /* CCUI_CORE_H */
+#endif

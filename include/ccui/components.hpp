@@ -1,22 +1,3 @@
-/*
- * CCUI components: the rest of CUI's component set, wrapped.
- *
- * <ccui/ccui.hpp> (core + widgets) covers the components most apps use.
- * This header wraps the larger and more specialised families: charts,
- * instruments, data grids, planning boards, media, audio, files, developer
- * tools and the small components that go with them. Like the rest of CCUI it
- * is a thin facade: every wrapper is one forward to the C API, and anything
- * not wrapped here is still available as cui_*_ex(ui.get(), ...).
- *
- *   #include <ccui/components.hpp>
- *
- * Option structs keep their C layout and names, so a wrapper is called with
- * the same aggregate its C counterpart takes. Scopes close on destruction;
- * the few components whose end function returns a value have a small guard
- * whose end() returns it.
- *
- * MIT License. See LICENSE.
- */
 #ifndef CCUI_COMPONENTS_H
 #define CCUI_COMPONENTS_H
 
@@ -29,10 +10,6 @@
 #include <string>
 
 namespace ccui {
-
-/* ------------------------------------------------------------------------- */
-/* Option and data struct aliases                                            */
-/* ------------------------------------------------------------------------- */
 
 using BannerOptions = cui_banner_opts;
 using BarListOptions = cui_bar_list_opts;
@@ -252,7 +229,6 @@ using TimeHistogramResult = cui_time_histogram_result;
 using ChecklistOptions = cui_checklist_opts;
 using BlameOptions = cui_blame_opts;
 
-/* Enums, for the parameters that want the type by name. */
 using AxisLabel = cui_axis_label_fn;
 using BoardCap = cui_board_cap;
 using BoardDash = cui_board_dash;
@@ -264,11 +240,6 @@ using TagStatus = cui_tag_status;
 using ToolbarStyle = cui_toolbar_style;
 using VoiceOwner = cui_voice_owner;
 
-/* ------------------------------------------------------------------------- */
-/* Scopes whose end returns a value                                          */
-/* ------------------------------------------------------------------------- */
-
-/* cui_reorder_end reports whether the order changed. */
 class [[nodiscard]] ReorderScope {
 public:
     ReorderScope() noexcept = default;
@@ -284,8 +255,6 @@ public:
     ReorderScope(const ReorderScope&) = delete;
     ReorderScope& operator=(const ReorderScope&) = delete;
 
-    /* Closes the block and returns true when the user moved a row. Closing
-     * twice is safe and returns false the second time. */
     bool end() noexcept {
         if (!ui_) return false;
         cui_ctx* ui = std::exchange(ui_, nullptr);
@@ -296,7 +265,6 @@ private:
     cui_ctx* ui_ = nullptr;
 };
 
-/* cui_swipe_item_end returns the chosen action, -1 when none. */
 class [[nodiscard]] SwipeScope {
 public:
     SwipeScope() noexcept = default;
@@ -324,7 +292,6 @@ private:
     cui_ctx* ui_ = nullptr;
 };
 
-/* cui_card_stack_end returns -1, 0 or 1 when the top card leaves. */
 class [[nodiscard]] CardStackScope {
 public:
     CardStackScope() noexcept = default;
@@ -351,7 +318,6 @@ private:
     cui_ctx* ui_ = nullptr;
 };
 
-/* Builds rows only while the grid is open; closes at the end of the block. */
 class [[nodiscard]] DataGridScope {
 public:
     DataGridScope() noexcept = default;
@@ -381,7 +347,6 @@ private:
     bool open_ = false;
 };
 
-/* The board reports a drop through end(move); both calls are safe. */
 class [[nodiscard]] KanbanScope {
 public:
     KanbanScope() noexcept = default;
@@ -412,7 +377,6 @@ private:
     cui_ctx* ui_ = nullptr;
 };
 
-/* operator bool is true when the column's add button was clicked. */
 class [[nodiscard]] KanbanColumnScope {
 public:
     KanbanColumnScope(ContextRef ui, zstring title, int card_count,
@@ -439,7 +403,6 @@ private:
     bool add_clicked_ = false;
 };
 
-/* operator bool is true when the card was clicked. */
 class [[nodiscard]] KanbanCardScope {
 public:
     KanbanCardScope(ContextRef ui, int card_id)
@@ -463,9 +426,6 @@ private:
     bool clicked_ = false;
 };
 
-/* cui_tree_table_end reports what the user did: the activated node, the nodes to
- * load, a selection or sort change, and the nodes of a drag and drop. end()
- * returns it; the destructor closes a block the caller left open. */
 class [[nodiscard]] TreeTableScope {
 public:
     TreeTableScope() noexcept = default;
@@ -495,100 +455,71 @@ private:
     cui_ctx* ui_ = nullptr;
 };
 
-/* ------------------------------------------------------------------------- */
-/* Layout, identity and small components                                     */
-/* ------------------------------------------------------------------------- */
-
-/* A headline figure with an optional icon, delta and sparkline. */
 inline void metric(ContextRef ui, zstring label_text, zstring value,
                    const MetricOptions* opts = nullptr) {
     cui_metric_ex(ui.get(), label_text.c_str(), value.c_str(), opts);
 }
 
-/* A labelled bar against a total: "Storage 18.4 of 20 GB". */
 inline void meter(ContextRef ui, zstring label_text, float used, float total, zstring unit) {
     cui_meter(ui.get(), label_text.c_str(), used, total, unit.c_str());
 }
 
-/* A circular gauge with a value under it. */
 inline void gauge(ContextRef ui, zstring label_text, float value, float size) {
     cui_gauge(ui.get(), label_text.c_str(), value, size);
 }
 
-/* Scrolls a named scroll container to y next frame. */
 inline void scroll_to(ContextRef ui, zstring scroll_id, float y) {
     cui_scroll_to(ui.get(), scroll_id.c_str(), y);
 }
 
-/* A canvas you paint yourself. user must describe data that is trivially
- * copyable and user_size the size of that data; see cui_canvas. */
 inline CanvasResult canvas(ContextRef ui, zstring id, cui_size width, cui_size height,
                            cui_paint_fn paint, const void* user, std::size_t user_size) {
     return cui_canvas(ui.get(), id.c_str(), width, height, paint, user, user_size);
 }
 
-/* The same canvas with focus and input options. With focusable it is a tab stop
- * that Enter or Space clicks; with component_input the app routes keys to it
- * instead. A zeroed CanvasOptions behaves like ccui::canvas. */
 inline CanvasResult canvas(ContextRef ui, zstring id, cui_size width, cui_size height,
                            cui_paint_fn paint, const void* user, std::size_t user_size,
                            const CanvasOptions& opts) {
     return cui_canvas_ex(ui.get(), id.c_str(), width, height, paint, user, user_size, &opts);
 }
 
-/* Called from a canvas paint callback: the part of the canvas that takes the
- * wheel, so an enclosing scroll area does not. Give the region an id of its
- * own, not the canvas's. */
 inline void wheel_region(ContextRef ui, cui_id id, cui_rect rect) {
     cui_wheel_region(ui.get(), id, rect);
 }
 
-/* The wheel aimed at a wheel region this frame, in lines with +y up, consumed.
- * Call it once per frame and only in a scope where the canvas is enabled. */
 inline bool wheel_take(ContextRef ui, cui_id id, cui_vec2& delta) {
     return cui_wheel_take(ui.get(), id, &delta);
 }
 
-/* Rows the user can drag into a new order. Call end() to learn whether the
- * order changed; it is also closed by the destructor. */
 inline ReorderScope reorder(ContextRef ui, zstring id, int* order, int count) {
     return ReorderScope(ui, id, order, count);
 }
 
-/* A row of reorderable items. Always ends. */
 inline Scope reorder_item(ContextRef ui, int position) {
     cui_reorder_item_begin(ui.get(), position);
     return Scope(ui.get(), &cui_reorder_item_end);
 }
 
-/* A virtualized list: begin/first and last are written for the visible rows. */
 inline Scope virtual_list(ContextRef ui, zstring id, int count, float row_height, cui_size height,
                           int& first, int& last) {
     cui_virtual_list_begin(ui.get(), id.c_str(), count, row_height, height, &first, &last);
     return Scope(ui.get(), &cui_virtual_list_end);
 }
 
-/* A disclosure cell inside a table row. */
 inline bool tree_cell(ContextRef ui, zstring label_text, int depth, bool has_children, bool* open,
                       const char* icon) {
     return cui_tree_cell(ui.get(), label_text.c_str(), depth, has_children, open, icon);
 }
-
-/* ------------------------------------------------------------------------- */
-/* Actions                                                                   */
-/* ------------------------------------------------------------------------- */
 
 inline Scope button_group(ContextRef ui) {
     cui_button_group_begin(ui.get());
     return Scope(ui.get(), &cui_button_group_end);
 }
 
-/* Requires holding the pointer until the button fills; returns true on release. */
 inline bool hold_button(ContextRef ui, zstring label_text, const HoldOptions* opts = nullptr) {
     return cui_hold_button_ex(ui.get(), label_text.c_str(), opts);
 }
 
-/* Radio buttons drawn as cards, with a title and a description each. */
 inline bool radio_cards(ContextRef ui, zstring id, const Choice* choices, int count, int& index,
                         const RadioCardsOptions* opts = nullptr) {
     return cui_radio_cards_ex(ui.get(), id.c_str(), choices, count, &index, opts);
@@ -604,17 +535,14 @@ inline bool tag_input(ContextRef ui, zstring id, char (&buf)[N], const TagOption
     return cui_tag_input_ex(ui.get(), id.c_str(), buf, N, opts);
 }
 
-/* A one-time code box; length digits. */
 inline bool otp_input(ContextRef ui, zstring id, char* code, int length) {
     return cui_otp_input(ui.get(), id.c_str(), code, length);
 }
 
-/* 0..4, from the text the user typed. */
 inline int password_strength(ContextRef ui, zstring password) {
     return cui_password_strength(ui.get(), password.c_str());
 }
 
-/* One action plus a menu of related ones: returns the menu index, or -1. */
 inline int split_button(ContextRef ui, zstring label_text, const char* const* items, int count,
                         const SplitButtonOptions* opts = nullptr) {
     return cui_split_button_ex(ui.get(), label_text.c_str(), items, count, opts);
@@ -625,45 +553,34 @@ inline bool toggle_group(ContextRef ui, zstring id, const char* const* labels, i
     return cui_toggle_group_ex(ui.get(), id.c_str(), labels, count, values, opts);
 }
 
-/* Two step confirmation: the first click asks, the second confirms. */
 inline bool confirm_button(ContextRef ui, zstring label_text, const ConfirmOptions* opts = nullptr) {
     return cui_confirm_button_ex(ui.get(), label_text.c_str(), opts);
 }
 
-/* A button whose label follows a task's state (idle, busy, success). */
 inline bool status_button(ContextRef ui, zstring label_text, cui_status status,
                           const StatusButtonOptions* opts = nullptr) {
     return cui_status_button_ex(ui.get(), label_text.c_str(), status, opts);
 }
 
-/* Emoji reactions with rolling counts: returns the chosen index, or -1. */
 inline int reactions(ContextRef ui, zstring id, Reaction* items, int count) {
     return cui_reactions(ui.get(), id.c_str(), items, count);
 }
 
-/* A light/dark switch; with_system adds a third "System" option. */
 inline bool theme_switcher(ContextRef ui, int& mode, bool with_system = true) {
     return cui_theme_switcher(ui.get(), &mode, with_system);
 }
 
-/* One button that morphs between sun and moon. */
 inline bool theme_toggle(ContextRef ui) { return cui_theme_toggle(ui.get()); }
 
-/* A floating action button that fans out actions: returns the chosen index. */
 inline int speed_dial(ContextRef ui, zstring id, const SpeedAction* actions, int count,
                       const SpeedDialOptions* opts = nullptr) {
     return cui_speed_dial_ex(ui.get(), id.c_str(), actions, count, opts);
 }
 
-/* A row that reveals actions when dragged; end() returns the chosen one. */
 inline SwipeScope swipe_item(ContextRef ui, zstring id, const SwipeAction* left, int left_count,
                              const SwipeAction* right, int right_count) {
     return SwipeScope(ui, id, left, left_count, right, right_count);
 }
-
-/* ------------------------------------------------------------------------- */
-/* Smart inputs and pickers                                                  */
-/* ------------------------------------------------------------------------- */
 
 inline int inline_edit(ContextRef ui, zstring id, char* buf, std::size_t cap,
                        const InlineEditOptions* opts = nullptr) {
@@ -676,7 +593,6 @@ inline int inline_edit(ContextRef ui, zstring id, char (&buf)[N],
     return cui_inline_edit_ex(ui.get(), id.c_str(), buf, N, opts);
 }
 
-/* Drag sideways to change the value; Shift is fine, click to type. */
 inline bool scrub(ContextRef ui, zstring label_text, float& value, float min, float max,
                   const ScrubOptions* opts = nullptr) {
     return cui_scrub_ex(ui.get(), label_text.c_str(), &value, min, max, opts);
@@ -692,7 +608,6 @@ inline bool shortcut_recorder(ContextRef ui, zstring id, KeyCombo& combo,
     return cui_shortcut_recorder_ex(ui.get(), id.c_str(), &combo, opts);
 }
 
-/* Returns the chosen emoji, or nullptr. */
 inline const char* emoji_picker(ContextRef ui, zstring id,
                                 const EmojiPickerOptions* opts = nullptr) {
     return cui_emoji_picker_ex(ui.get(), id.c_str(), opts);
@@ -738,11 +653,6 @@ inline bool histogram_slider(ContextRef ui, zstring label_text, const float* bin
                                    opts);
 }
 
-/* ------------------------------------------------------------------------- */
-/* Capture                                                                   */
-/* ------------------------------------------------------------------------- */
-
-/* Returns how many files were dropped on it this frame. */
 inline int dropzone(ContextRef ui, zstring id, const DropzoneOptions* opts = nullptr) {
     return cui_dropzone_ex(ui.get(), id.c_str(), opts);
 }
@@ -751,7 +661,6 @@ inline const char* dropped_file(ContextRef ui, int index) {
     return cui_dropped_file(ui.get(), index);
 }
 
-/* Drop or pick an image; writes into *image and returns the event count. */
 inline int avatar_upload(ContextRef ui, zstring id, zstring name, cui_texture* image, float size) {
     return cui_avatar_upload(ui.get(), id.c_str(), name.c_str(), image, size);
 }
@@ -760,11 +669,6 @@ inline bool signature_pad(ContextRef ui, zstring id, const SignatureOptions* opt
     return cui_signature_pad_ex(ui.get(), id.c_str(), opts);
 }
 
-/* ------------------------------------------------------------------------- */
-/* Disclosure and feedback                                                   */
-/* ------------------------------------------------------------------------- */
-
-/* Returns true when the banner's action was clicked. */
 inline bool banner(ContextRef ui, zstring text, bool& open, const BannerOptions* opts = nullptr) {
     return cui_banner_ex(ui.get(), text.c_str(), &open, opts);
 }
@@ -793,13 +697,11 @@ inline void countdown(ContextRef ui, zstring id, double seconds_left,
     cui_countdown_ex(ui.get(), id.c_str(), seconds_left, opts);
 }
 
-/* The next open step's index, or -1. */
 inline int checklist(ContextRef ui, zstring id, CheckStep* steps, int count,
                      const ChecklistOptions* opts = nullptr) {
     return cui_checklist_ex(ui.get(), id.c_str(), steps, count, opts);
 }
 
-/* A table of contents bound to a scroll container; returns the clicked index. */
 inline int toc(ContextRef ui, zstring scroll_id, const TocItem* items, int count) {
     return cui_toc(ui.get(), scroll_id.c_str(), items, count);
 }
@@ -808,20 +710,11 @@ inline void toc_anchor(ContextRef ui, zstring anchor) {
     cui_toc_anchor(ui.get(), anchor.c_str());
 }
 
-/* ------------------------------------------------------------------------- */
-/* Data display                                                              */
-/* ------------------------------------------------------------------------- */
-
 inline bool filter_bar(ContextRef ui, zstring id, const FilterField* fields, int count,
                        std::uint32_t* selected, char* search, std::size_t search_cap) {
     return cui_filter_bar(ui.get(), id.c_str(), fields, count, selected, search, search_cap);
 }
 
-/* Opens a data grid and builds rows while it is active:
- *
- *     auto grid = ccui::data_grid(ui, "people", columns, 5, 2000, first, last);
- *     if (grid) { for (int r = first; r < last; ++r) { ... } }
- */
 inline DataGridScope data_grid(ContextRef ui, zstring id, const GridColumn* columns,
                                int column_count, int row_count, int& first, int& last,
                                const GridOptions* opts = nullptr) {
@@ -843,58 +736,33 @@ inline bool data_grid_cell_edit(ContextRef ui, char* buf, std::size_t cap) {
     return cui_data_grid_cell_edit(ui.get(), buf, cap);
 }
 
-/* A tree table over your node array: a data grid whose rows have parents. Build
- * rows with tree_table_row/name/cell while it is open, then call end() for the
- * events; with TreeTableOptions::draggable, a drop arrives there and
- * ccui::tree_move relinks the nodes.
- *
- *     auto table = ccui::tree_table(ui, "files", columns, 3, nodes, count, &opts);
- *     for (int n; (n = ccui::tree_table_row(ui)) >= 0;) {
- *         ccui::tree_table_name(ui, labels[n], icons[n]);
- *         ccui::data_grid_cell_text(ui, sizes[n]);
- *     }
- *     const TreeTableEvents events = table.end();
- */
 inline TreeTableScope tree_table(ContextRef ui, zstring id, const GridColumn* columns,
                                  int column_count, TreeNode* nodes, int node_count,
                                  const TreeTableOptions* opts = nullptr) {
     return TreeTableScope(ui, id, columns, column_count, nodes, node_count, opts);
 }
 
-/* The next visible row's node index, or -1 at the end. */
 inline int tree_table_row(ContextRef ui) { return cui_tree_table_row(ui.get()); }
 inline void tree_table_name(ContextRef ui, zstring label_text, zstring icon_name) {
     cui_tree_table_name(ui.get(), label_text.c_str(), icon_name.c_str());
 }
-/* The depth of the current row, 0 at the top. */
+
 inline int tree_table_depth(ContextRef ui) { return cui_tree_table_depth(ui.get()); }
 
-/* Sorts every sibling list in place and returns the new first top level node. */
 inline int tree_sort(TreeNode* nodes, int node_count, int root,
                      int (*cmp)(void*, int, int), void* user = nullptr) {
     return cui_tree_sort(nodes, node_count, root, cmp, user);
 }
 
-/* Moves nodes, each with its subtree, before, into or after target, and returns
- * the new first top level node. `where` is CUI_TREE_DROP_BEFORE, _INSIDE or
- * _AFTER. */
 inline int tree_move(TreeNode* nodes, int node_count, int root, const int* move, int move_count,
                      int target, int where) {
     return cui_tree_move(nodes, node_count, root, move, move_count, target, where);
 }
 
-/* The context menu of tree table `id`, built after its end() every frame. The
- * scope is active while it is open and `node` holds the node it opened for; a
- * right click on a row or Shift+F10 opens it, and it closes when its node is
- * hidden or removed. */
 inline Scope tree_table_menu(ContextRef ui, zstring id, int& node) {
     return scope_if(cui_tree_table_menu_begin(ui.get(), id.c_str(), &node), ui.get(),
                     &cui_tree_table_menu_end);
 }
-
-/* ------------------------------------------------------------------------- */
-/* Code and JSON                                                             */
-/* ------------------------------------------------------------------------- */
 
 inline void code_block(ContextRef ui, zstring id, zstring code_text,
                        const CodeOptions* opts = nullptr) {
@@ -905,8 +773,6 @@ inline bool json_view(ContextRef ui, zstring id, zstring json, const JsonOptions
     return cui_json_view_ex(ui.get(), id.c_str(), json.c_str(), opts);
 }
 
-/* The path ("items[2].name") and the decoded text of the value selected by a
- * click in the JSON viewer. Call in the viewer's id scope. */
 inline const char* json_view_selected_path(ContextRef ui, zstring id) noexcept {
     return cui_json_view_selected_path(ui.get(), id.c_str());
 }
@@ -914,11 +780,6 @@ inline const char* json_view_selected_value(ContextRef ui, zstring id) noexcept 
     return cui_json_view_selected_value(ui.get(), id.c_str());
 }
 
-/* ------------------------------------------------------------------------- */
-/* Conversation, social and media                                            */
-/* ------------------------------------------------------------------------- */
-
-/* IDs must be unique per comment across the app. */
 inline int comment(ContextRef ui, zstring id, zstring author, zstring text,
                    const CommentOptions* opts = nullptr) {
     return cui_comment_ex(ui.get(), id.c_str(), author.c_str(), text.c_str(), opts);
@@ -939,7 +800,6 @@ inline void ticker(ContextRef ui, zstring id, const TickerItem* items, int count
     cui_ticker_ex(ui.get(), id.c_str(), items, count, opts);
 }
 
-/* Always ends: build every slide between begin and end. */
 inline Scope carousel(ContextRef ui, zstring id, int count, int& index,
                       const CarouselOptions* opts = nullptr) {
     (void)cui_carousel_begin(ui.get(), id.c_str(), count, &index, opts);
@@ -966,7 +826,6 @@ inline bool image_compare(ContextRef ui, zstring id, cui_texture before, cui_tex
     return cui_image_compare_ex(ui.get(), id.c_str(), before, after, &pos, opts);
 }
 
-/* A deck of cards; flick the top one away and end() reports which way. */
 inline CardStackScope card_stack(ContextRef ui, zstring id, int count,
                                  const CardStackOptions* opts = nullptr) {
     return CardStackScope(ui, id, count, opts);
@@ -976,10 +835,6 @@ inline Scope card_stack_item(ContextRef ui, int depth) {
     cui_card_stack_item_begin(ui.get(), depth);
     return Scope(ui.get(), &cui_card_stack_item_end);
 }
-
-/* ------------------------------------------------------------------------- */
-/* Planning                                                                  */
-/* ------------------------------------------------------------------------- */
 
 inline KanbanScope kanban(ContextRef ui, zstring id) { return KanbanScope(ui, id); }
 
@@ -992,7 +847,6 @@ inline KanbanCardScope kanban_card(ContextRef ui, int card_id) {
     return KanbanCardScope(ui, card_id);
 }
 
-/* The index of a clicked event, or -1. */
 inline int week_calendar(ContextRef ui, zstring id, cui_date week_start, CalEvent* events,
                          int count, const WeekOptions* opts = nullptr) {
     return cui_week_calendar_ex(ui.get(), id.c_str(), week_start, events, count, opts);
@@ -1009,75 +863,53 @@ inline int gantt(ContextRef ui, zstring id, GanttTask* tasks, int count, cui_dat
     return cui_gantt_ex(ui.get(), id.c_str(), tasks, count, origin, days, opts);
 }
 
-/* ------------------------------------------------------------------------- */
-/* Board                                                                     */
-/* ------------------------------------------------------------------------- */
-
-/* A canvas of freely placed boxes joined by lines. Pan and zoom live in `view`;
- * you own the items, their rects and the links. The scope is active while the
- * board is open, not inside another board. Read the event queries right after
- * it opens so an item that was removed is not built in that frame. Close the
- * board's block before calling board_menu, which goes after the board. */
 inline Scope board(ContextRef ui, zstring id, NodeView& view, const BoardOptions* opts = nullptr) {
     return scope_if(cui_board_begin_ex(ui.get(), id.c_str(), &view, opts), ui.get(),
                     &cui_board_end);
 }
 
-/* An item at rect in canvas points, moved and resized in place. Active only
- * while the item is in view; build its content inside the scope. */
 inline Scope board_item(ContextRef ui, int item_id, cui_rect& rect,
                         const BoardItemOptions* opts = nullptr) {
     return scope_if(cui_board_item_begin_ex(ui.get(), item_id, &rect, opts), ui.get(),
                     &cui_board_item_end);
 }
 
-/* Whether the item is selected. */
 inline bool board_selected(ContextRef ui, int item_id) {
     return cui_board_selected(ui.get(), item_id);
 }
 
-/* A curved, straight or elbow line between two items; returns true while it is
- * selected. */
 inline bool board_link(ContextRef ui, int link_id, int from_item, int to_item,
                        const BoardLinkOptions* opts = nullptr) {
     return cui_board_link_ex(ui.get(), link_id, from_item, to_item, opts);
 }
 
-/* What the user deleted, one id per call. Call right after the board opens. */
 inline bool board_item_deleted(ContextRef ui, int& item_id) {
     return cui_board_item_deleted(ui.get(), &item_id);
 }
 inline bool board_link_removed(ContextRef ui, int& link_id) {
     return cui_board_link_removed(ui.get(), &link_id);
 }
-/* A line whose editable label was kept, one per call, in the next frame. */
+
 inline bool board_label_changed(ContextRef ui, int& link_id) {
     return cui_board_label_changed(ui.get(), &link_id);
 }
-/* A line pulled from a handle onto another item. */
+
 inline bool board_link_created(ContextRef ui, int& from_item, int& to_item) {
     return cui_board_link_created(ui.get(), &from_item, &to_item);
 }
-/* A line pulled from a handle onto the empty canvas at x, y (canvas points). */
+
 inline bool board_link_dropped(ContextRef ui, int& from_item, float& x, float& y) {
     return cui_board_link_dropped(ui.get(), &from_item, &x, &y);
 }
-/* An item double-clicked or activated with Enter, or the empty canvas
- * double-clicked (item_id -1, with the canvas point). */
+
 inline bool board_activated(ContextRef ui, int& item_id, float& x, float& y) {
     return cui_board_activated(ui.get(), &item_id, &x, &y);
 }
 
-/* The context menu of board `id`, built after the board's scope has closed.
- * Active while open, with what it is for in target. */
 inline Scope board_menu(ContextRef ui, zstring id, BoardTarget& target) {
     return scope_if(cui_board_menu_begin(ui.get(), id.c_str(), &target), ui.get(),
                     &cui_board_menu_end);
 }
-
-/* ------------------------------------------------------------------------- */
-/* Charts and visualization                                                  */
-/* ------------------------------------------------------------------------- */
 
 inline void line_chart(ContextRef ui, zstring id, const Series* series, int count,
                        const ChartOptions* opts = nullptr) {
@@ -1165,68 +997,41 @@ inline int candlestick(ContextRef ui, zstring id, const Candle* candles, int cou
     return cui_candlestick_ex(ui.get(), id.c_str(), candles, count, opts);
 }
 
-/* A stacked usage bar whose parts differ in color and in dot density, so it
- * still reads in grayscale. Returns the part shown, or -1. */
 inline int pattern_meter(ContextRef ui, zstring id, const MeterPart* parts, int count,
                          const PatternMeterOptions* opts = nullptr) {
     return cui_pattern_meter_ex(ui.get(), id.c_str(), parts, count, opts);
 }
 
-/* ------------------------------------------------------------------------- */
-/* Instruments                                                               */
-/* ------------------------------------------------------------------------- */
-
-/* A dot-matrix chart: values drawn as a grid of dots, lit up to each column's
- * value and dim above it. Returns the sample under the pointer or the keyboard
- * cursor and whether the plot was clicked, so an app can add something at
- * result.x. Line and bar charts take the same ChartAnnotation array in
- * ChartOptions; the dot chart takes it in DotChartOptions. */
 inline DotChartResult dot_chart(ContextRef ui, zstring id, const DotSeries* series, int series_count,
                                 int count, const DotChartOptions* opts = nullptr) {
     return cui_dot_chart_ex(ui.get(), id.c_str(), series, series_count, count, opts);
 }
 
-/* Moments on a time axis as dots: the user drags one, adds one with a click and
- * removes one with a double-click. times and count are yours; the track edits
- * them in place, keeps them sorted and never grows past capacity. */
 inline EventTrackResult event_track(ContextRef ui, zstring id, double* times, int& count,
                                     int capacity, double min, double max,
                                     const EventTrackOptions* opts = nullptr) {
     return cui_event_track_ex(ui.get(), id.c_str(), times, &count, capacity, min, max, opts);
 }
 
-/* One figure as an instrument shows it: a label, the value in the monospaced
- * font with its unit, and a muted line of context. */
 inline void readout(ContextRef ui, zstring label_text, zstring value,
                     const ReadoutOptions* opts = nullptr) {
     cui_readout_ex(ui.get(), label_text.c_str(), value.c_str(), opts);
 }
 
-/* Text in a 5 by 7 dot font. It shrinks to fit a narrow box, or scrolls with
- * marquee set. */
 inline void dot_display(ContextRef ui, zstring text, const DotDisplayOptions* opts = nullptr) {
     cui_dot_display_ex(ui.get(), text.c_str(), opts);
 }
 
-/* ------------------------------------------------------------------------- */
-/* Toolbar                                                                   */
-/* ------------------------------------------------------------------------- */
-
-/* A row of compact icon buttons, toggles, separators and small text buttons.
- * Items that do not fit fold into a "more" menu. ToolbarOptions::style picks
- * the plain strip, the grouped pill or the floating pill. */
 inline Scope toolbar(ContextRef ui, zstring id, const ToolbarOptions* opts = nullptr) {
     cui_toolbar_begin(ui.get(), id.c_str(), opts);
     return Scope(ui.get(), &cui_toolbar_end);
 }
 
-/* A raised group of items: a well in the grouped style, a separator elsewhere. */
 inline Scope toolbar_group(ContextRef ui) {
     cui_toolbar_group_begin(ui.get());
     return Scope(ui.get(), &cui_toolbar_group_end);
 }
 
-/* A compact button. Pass a nullptr icon with ToolOptions::label to show text. */
 inline bool toolbar_button(ContextRef ui, zstring icon_name, const ToolOptions* opts = nullptr) {
     return cui_toolbar_button_ex(ui.get(), icon_name.c_str(), opts);
 }
@@ -1234,7 +1039,6 @@ inline bool toolbar_button(ContextRef ui, zstring icon_name, const ToolOptions* 
 inline void toolbar_separator(ContextRef ui) { cui_toolbar_separator(ui.get()); }
 inline void toolbar_spacer(ContextRef ui) { cui_toolbar_spacer(ui.get()); }
 
-/* An inset set of icons of which one is on; Left and Right move the choice. */
 inline bool toolbar_radio(ContextRef ui, zstring id, const char* const* icons, int count,
                           int& index, const ToolbarRadioOptions* opts = nullptr) {
     return cui_toolbar_radio_ex(ui.get(), id.c_str(), icons, count, &index, opts);
@@ -1246,12 +1050,10 @@ inline bool toolbar_radio(ContextRef ui, zstring id, std::initializer_list<const
                                 static_cast<int>(icons.size()), &index, opts);
 }
 
-/* The main action at the end of a grouped toolbar. */
 inline bool toolbar_primary(ContextRef ui, zstring icon_name, const ToolOptions* opts = nullptr) {
     return cui_toolbar_primary_ex(ui.get(), icon_name.c_str(), opts);
 }
 
-/* A small picker that steps through its choices on each click ("1x", "2x"). */
 inline bool toolbar_cycle(ContextRef ui, zstring id, const char* const* items, int count,
                           int& index, const ToolOptions* opts = nullptr) {
     return cui_toolbar_cycle_ex(ui.get(), id.c_str(), items, count, &index, opts);
@@ -1263,56 +1065,38 @@ inline bool toolbar_cycle(ContextRef ui, zstring id, std::initializer_list<const
                                 static_cast<int>(items.size()), &index, opts);
 }
 
-/* The corner mark that says the previous button opens a flyout or a menu. */
 inline void flyout_mark(ContextRef ui) { cui_flyout_mark(ui.get()); }
 
-/* ------------------------------------------------------------------------- */
-/* Creative controls                                                         */
-/* ------------------------------------------------------------------------- */
-
-/* An icon, a label and a tinted fill for one of the tag states, or your own
- * icon and tone. A removable tag returns true when it is clicked or removed
- * with the keyboard. */
 inline bool status_tag(ContextRef ui, zstring label_text, cui_tag_status status,
                        const StatusTagOptions* opts = nullptr) {
     return cui_status_tag_ex(ui.get(), label_text.c_str(), status, opts);
 }
 
-/* A whole split into two named parts, with a draggable bar between them.
- * `ratio` is the first part's share, 0..1. */
 inline bool ratio_slider(ContextRef ui, zstring first, zstring second, float& ratio,
                          const RatioSliderOptions* opts = nullptr) {
     return cui_ratio_slider_ex(ui.get(), first.c_str(), second.c_str(), &ratio, opts);
 }
 
-/* A slider whose track is the value itself: a hue wheel, a white balance, an
- * opacity, or your own stops. Returns CUI_WELL_CHANGED / CUI_WELL_ACTION. */
 inline int gradient_slider(ContextRef ui, zstring label_text, float& value, float min, float max,
                            const GradientSliderOptions* opts = nullptr) {
     return cui_gradient_slider_ex(ui.get(), label_text.c_str(), &value, min, max, opts);
 }
 
-/* A few discrete stops the thumb snaps and glides between. Returns CUI_WELL_*. */
 inline int step_slider(ContextRef ui, zstring label_text, int& value, int min, int max,
                        const StepSliderOptions* opts = nullptr) {
     return cui_step_slider_ex(ui.get(), label_text.c_str(), &value, min, max, opts);
 }
 
-/* A joined row of swatches: a click locks one, and the shuffle recolor the rest
- * from PaletteStripOptions::seed. Returns CUI_WELL_*. */
 inline int palette_strip(ContextRef ui, zstring label_text, cui_color* colors, bool* locked,
                          int count, const PaletteStripOptions* opts = nullptr) {
     return cui_palette_strip_ex(ui.get(), label_text.c_str(), colors, locked, count, opts);
 }
 
-/* Each choice drawn as a rectangle of its own proportions with its ratio. */
 inline bool aspect_picker(ContextRef ui, zstring label_text, int& index,
                           const AspectPickerOptions* opts = nullptr) {
     return cui_aspect_picker_ex(ui.get(), label_text.c_str(), &index, opts);
 }
 
-/* A compact segmented choice and the icon button of the action it feeds.
- * Returns CUI_WELL_*. */
 inline int option_action(ContextRef ui, zstring label_text, const char* const* items, int count,
                          int& index, zstring icon_name,
                          const OptionActionOptions* opts = nullptr) {
@@ -1320,102 +1104,64 @@ inline int option_action(ContextRef ui, zstring label_text, const char* const* i
                                 icon_name.c_str(), opts);
 }
 
-/* A random seed in the monospaced font, with a dice that rolls a new one and a
- * lock. Returns CUI_WELL_*. */
 inline int seed_field(ContextRef ui, zstring label_text, std::uint32_t& seed, bool& locked,
                       const SeedFieldOptions* opts = nullptr) {
     return cui_seed_field_ex(ui.get(), label_text.c_str(), &seed, &locked, opts);
 }
 
-/* ------------------------------------------------------------------------- */
-/* Canvas and bars                                                           */
-/* ------------------------------------------------------------------------- */
-
-/* A floating bar that edits the format of a text selection in place. Returns
- * CUI_FORMAT_* flags. */
 inline int format_bar(ContextRef ui, zstring id, TextFormat& format,
                       const FormatBarOptions* opts = nullptr) {
     return cui_format_bar_ex(ui.get(), id.c_str(), &format, opts);
 }
 
-/* Other people's pointers over the previous component, gliding to each new
- * position. Positions are points, or canvas points under LiveCursorsOptions.view. */
 inline void live_cursors(ContextRef ui, zstring id, const LiveUser* users, int count,
                          const LiveCursorsOptions* opts = nullptr) {
     cui_live_cursors_ex(ui.get(), id.c_str(), users, count, opts);
 }
 
-/* Who is here, as overlapping avatars, with a ring and level bars for whoever
- * is speaking. */
 inline void presence_pill(ContextRef ui, zstring id, const LiveUser* users, int count,
                           const PresencePillOptions* opts = nullptr) {
     cui_presence_pill_ex(ui.get(), id.c_str(), users, count, opts);
 }
 
-/* A ring in someone's color around the previous component. */
 inline void selection_ring(ContextRef ui, cui_color color,
                            const SelectionRingOptions* opts = nullptr) {
     cui_selection_ring_ex(ui.get(), color, opts);
 }
 
-/* A floating zoom rail over the previous component that drives a pan and zoom
- * view. Returns CUI_CANVAS_* flags. */
 inline int canvas_controls(ContextRef ui, zstring id, NodeView& view,
                            const CanvasControlsOptions* opts = nullptr) {
     return cui_canvas_controls_ex(ui.get(), id.c_str(), &view, opts);
 }
 
-/* A picture cropped to rounded corners with a status chip, a title and a
- * caption. A click, Enter or Space returns true. */
 inline bool result_card(ContextRef ui, zstring id, cui_texture image, zstring title,
                         const ResultCardOptions* opts = nullptr) {
     return cui_result_card_ex(ui.get(), id.c_str(), image, title.c_str(), opts);
 }
 
-/* A bar that slides up under the previous component while something is
- * selected. Returns the action picked, CUI_SELECTION_CLEARED or
- * CUI_SELECTION_NONE. Pass count 0 with SelectionBarOptions::selected to let it
- * count and clear your flags. */
 inline int selection_bar(ContextRef ui, zstring id, int count, const SelectionAction* actions,
                          int action_count, const SelectionBarOptions* opts = nullptr) {
     return cui_selection_bar_ex(ui.get(), id.c_str(), count, actions, action_count, opts);
 }
 
-/* ------------------------------------------------------------------------- */
-/* Voice                                                                     */
-/* ------------------------------------------------------------------------- */
-
-/* A voice drawn as fine dots, 13 rows mirrored around a center line. Without
- * clip the newest levels scroll in at the right; with clip the whole buffer is
- * resampled to fit, and with VoiceWaveOptions::progress it also seeks. */
 inline bool voice_wave(ContextRef ui, zstring id, const float* levels, int count,
                        const VoiceWaveOptions* opts = nullptr) {
     return cui_voice_wave_ex(ui.get(), id.c_str(), levels, count, opts);
 }
 
-/* Resamples a clip to `columns` levels the way the clip strip does, for keeping
- * a short waveform with a message. Returns the number written. */
 inline int voice_resample(const float* levels, int count, float* out, int columns) {
     return cui_voice_resample(levels, count, out, columns);
 }
 
-/* A recorded message in a bubble: play and pause, its waveform as the seek bar,
- * the times and a speed chip. Returns CUI_PLAYER_* flags. */
 inline int voice_note(ContextRef ui, zstring id, VoiceNote& note,
                       const VoiceNoteOptions* opts = nullptr) {
     return cui_voice_note_ex(ui.get(), id.c_str(), &note, opts);
 }
 
-/* A spoken conversation on one timeline: both voices, a state label, the live
- * transcript and Mute and End. Returns CUI_VOICE_SESSION_* flags. */
 inline int voice_session(ContextRef ui, zstring id, cui_voice_state state, const float* levels,
                          int count, const VoiceSessionOptions* opts = nullptr) {
     return cui_voice_session_ex(ui.get(), id.c_str(), state, levels, count, opts);
 }
-
-/* ------------------------------------------------------------------------- */
-/* Motion, effects and desktop pieces                                        */
-/* ------------------------------------------------------------------------- */
 
 inline void shimmer_text(ContextRef ui, zstring text, const TextFxOptions* opts = nullptr) {
     cui_shimmer_text_ex(ui.get(), text.c_str(), opts);
@@ -1439,7 +1185,6 @@ inline void loader(ContextRef ui, const LoaderOptions* opts = nullptr) {
     cui_loader_ex(ui.get(), opts);
 }
 
-/* A card with a light that follows the pointer; the scope is always active. */
 inline Scope spotlight(ContextRef ui, zstring id, const SpotlightOptions* opts = nullptr) {
     cui_spotlight_begin(ui.get(), id.c_str(), opts);
     return Scope(ui.get(), &cui_spotlight_end);
@@ -1457,14 +1202,11 @@ inline bool dock_item(ContextRef ui, zstring icon_name, zstring label_text,
 
 inline void dock_separator(ContextRef ui) { cui_dock_separator(ui.get()); }
 
-/* A large toggle tile, for quick settings. */
 inline bool control_tile(ContextRef ui, zstring label_text, bool& on,
                          const TileOptions* opts = nullptr) {
     return cui_control_tile_ex(ui.get(), label_text.c_str(), &on, opts);
 }
 
-/* Returns the player event bits (CUI_PLAYER_*; CUI_PLAYER_SPEED is the voice
- * note's speed chip). */
 inline int now_playing(ContextRef ui, zstring id, NowPlaying& np,
                        const NowPlayingOptions* opts = nullptr) {
     return cui_now_playing_ex(ui.get(), id.c_str(), &np, opts);
@@ -1480,12 +1222,6 @@ inline bool tab_bar(ContextRef ui, zstring id, const TabBarItem* items, int coun
     return cui_tab_bar_ex(ui.get(), id.c_str(), items, count, &selected, opts);
 }
 
-/* ------------------------------------------------------------------------- */
-/* AI and audio                                                              */
-/* ------------------------------------------------------------------------- */
-
-/* Deprecated by CUI 1.5 in favor of ccui::voice_session, ccui::voice_wave and
- * the composer's recorder. Kept so existing code builds. */
 inline bool voice_orb(ContextRef ui, zstring id, cui_voice_state state, float level,
                       const VoiceOrbOptions* opts = nullptr) {
     return cui_voice_orb_ex(ui.get(), id.c_str(), state, level, opts);
@@ -1511,10 +1247,6 @@ inline int tour(ContextRef ui, zstring id, const TourStep* steps, int count, int
     return cui_tour_ex(ui.get(), id.c_str(), steps, count, &step, opts);
 }
 
-/* ------------------------------------------------------------------------- */
-/* Files and terminal                                                        */
-/* ------------------------------------------------------------------------- */
-
 inline FileBrowserResult file_browser(ContextRef ui, zstring id, char* path, std::size_t cap,
                                       const FileBrowserOptions* opts = nullptr) {
     return cui_file_browser_ex(ui.get(), id.c_str(), path, cap, opts);
@@ -1525,7 +1257,6 @@ inline bool file_picker(ContextRef ui, zstring id, bool& open, char* out, std::s
     return cui_file_picker_ex(ui.get(), id.c_str(), &open, out, cap, opts);
 }
 
-/* Lists a directory in the shape the file components expect. */
 inline int fs_list(void* user, zstring path, FileEntry* out, int cap, char* names,
                    std::size_t names_cap, bool hidden) {
     return cui_fs_list(user, path.c_str(), out, cap, names, names_cap, hidden);
@@ -1536,12 +1267,10 @@ inline void terminal_init(TerminalBuffer& buffer, char* text, std::size_t text_c
     cui_terminal_init(&buffer, text, text_cap, lines, line_cap);
 }
 
-/* len -1 writes up to the terminator. */
 inline void terminal_write(TerminalBuffer& buffer, zstring data, int len = -1) {
     cui_terminal_write(&buffer, data.c_str(), len);
 }
 
-/* printf-style write; the formatted text is copied into the buffer. */
 inline void terminal_printf(TerminalBuffer& buffer, const char* fmt, ...) {
     va_list args;
     va_start(args, fmt);
@@ -1563,10 +1292,6 @@ inline TerminalResult terminal(ContextRef ui, zstring id, TerminalBuffer& buffer
                                const TerminalOptions* opts = nullptr) {
     return cui_terminal_ex(ui.get(), id.c_str(), &buffer, opts);
 }
-
-/* ------------------------------------------------------------------------- */
-/* Developer tools                                                           */
-/* ------------------------------------------------------------------------- */
 
 inline bool kv_editor(ContextRef ui, zstring id, KvPair* pairs, int& count, int capacity,
                       const KvEditorOptions* opts = nullptr) {
@@ -1631,10 +1356,6 @@ inline TraceResult trace_view(ContextRef ui, zstring id, TraceTrack* tracks, int
 
 inline void trace_sort(TraceSpan* spans, int count) { cui_trace_sort(spans, count); }
 
-/* Where a span was drawn, in points (empty when it is out of view or in a folded
- * lane below its top row). `trace` is the view's id: cui_last_id right after the
- * call. Asked right after the call it answers at this frame's view in the
- * previous frame's rectangle; after end_frame, where this frame drew it. */
 inline cui_rect trace_span_rect(ContextRef ui, cui_id trace, const TraceSpan& span) {
     return cui_trace_span_rect(ui.get(), trace, &span);
 }
@@ -1701,26 +1422,20 @@ inline ApiExplorerResult api_explorer(ContextRef ui, zstring id, const ApiEndpoi
     return cui_api_explorer_ex(ui.get(), id.c_str(), endpoints, count, opts);
 }
 
-/* ------------------------------------------------------------------------- */
-/* Free helpers                                                              */
-/* ------------------------------------------------------------------------- */
-
 inline const char* accent_name(cui_accent accent) { return cui_accent_name(accent); }
 
 inline cui_date date_today() { return cui_date_today(); }
 inline int date_to_days(cui_date d) { return cui_date_to_days(d); }
 inline cui_date date_from_days(int days) { return cui_date_from_days(days); }
 
-/* Query-string parameters of a URL, up to cap pairs; returns the count. */
 inline int url_params(zstring url, KvPair* pairs, int cap) {
     return cui_url_params(url.c_str(), pairs, cap);
 }
 
-/* Rewrites the query string of url from the enabled pairs. */
 inline bool url_set_params(char* url, std::size_t cap, const KvPair* pairs, int count) {
     return cui_url_set_params(url, cap, pairs, count);
 }
 
-} // namespace ccui
+}
 
-#endif /* CCUI_COMPONENTS_H */
+#endif
